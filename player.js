@@ -1091,13 +1091,16 @@ async function persist() {
 }
 
 function loadScript() {
-  if (typeof createEKA2L1Module === 'function' || typeof window.createEKA2L1Module === 'function') {
+  const existing = window.createEKA2L1Module || globalThis.createEKA2L1Module || (typeof createEKA2L1Module !== 'undefined' ? createEKA2L1Module : null);
+  if (typeof existing === 'function') {
     return Promise.resolve();
   }
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = 'eka2l1.js?v=13';
-    script.onload = resolve;
+    script.src = 'eka2l1.js?v=21';
+    script.onload = () => {
+      setTimeout(resolve, 20);
+    };
     script.onerror = () => reject(new Error('The emulator download failed. Reload to retry.'));
     document.head.append(script);
   });
@@ -1237,11 +1240,17 @@ function applyGameProfile(game) {
   if ($('overlay-text')) $('overlay-text').textContent = `WebAssembly emulation of ${game.title} with dynamic controls and local saves. Click below to launch.`;
 
   // Update cover and metadata
+  if ($('info-cover')) {
+    $('info-cover').src = `covers/${game.id}.svg`;
+    $('info-cover').alt = `${game.title} Box Art`;
+    $('info-cover').onerror = () => { $('info-cover').src = 'cover.jpg'; };
+  }
   if ($('info-title')) $('info-title').textContent = game.title;
   if ($('info-developer')) $('info-developer').textContent = game.developer || 'N-Gage Studio';
   if ($('info-genre')) $('info-genre').textContent = game.genre;
   if ($('info-year')) $('info-year').textContent = game.year || '2004';
   if ($('info-3d')) $('info-3d').textContent = game.is3D ? 'Yes (Full 3D)' : '2D / Isometric';
+  if ($('info-size')) $('info-size').textContent = `${game.sizeMb || '12.0'} MB`;
 
   // Mouse look button & badges
   const mouselookBtn = $('mouselook');
@@ -1256,14 +1265,16 @@ function applyGameProfile(game) {
     if (crosshair) crosshair.hidden = true;
   }
 
-  // Cheat menu guide visibility
-  const cheatCard = $('cheat-menu-card');
-  if (cheatCard) {
-    cheatCard.hidden = (game.id !== 'shadowkey');
-  }
+  // Contextual guide cards
+  const cType = game.controls?.type || 'fps';
+  if ($('cheat-menu-card')) $('cheat-menu-card').hidden = (game.id !== 'shadowkey');
+  if ($('pinball-guide-card')) $('pinball-guide-card').hidden = (cType !== 'pinball');
+  if ($('racing-guide-card')) $('racing-guide-card').hidden = (cType !== 'racing');
+  if ($('mouselook-guide-card')) $('mouselook-guide-card').hidden = !game.hasMouseLook;
 
   updateControlsTable(game);
   updateQuickBar(game);
+  updateControlsDeck(game);
 }
 
 function updateControlsTable(game) {
@@ -1382,6 +1393,173 @@ function updateQuickBar(game) {
   bindPointerButtons(quickBar);
 }
 
+function updateControlsDeck(game) {
+  const deck = $('deck-content');
+  if (!deck) return;
+
+  const cType = game.controls?.type || 'fps';
+  if (cType === 'pinball') {
+    deck.innerHTML = `
+      <div class="flipper-deck">
+        <button data-scan="52" class="flipper-btn flipper-left" title="Left Flipper (A / Left Shift / ←)">
+          <span>◀ LEFT FLIPPER</span>
+          <span class="flipper-sub">Key 4 · Shift · A · ◀</span>
+        </button>
+        <div class="flipper-center">
+          <button data-scan="53" class="plunger-btn" title="Launch Ball / Plunger (Space / Enter / ↓)">
+            🚀 LAUNCH BALL
+          </button>
+          <button data-scan="50" class="nudge-btn" title="Table Nudge (W / ↑)">
+            ⬆ NUDGE TILT
+          </button>
+        </div>
+        <button data-scan="54" class="flipper-btn flipper-right" title="Right Flipper (D / Right Shift / →)">
+          <span>RIGHT FLIPPER ▶</span>
+          <span class="flipper-sub">Key 6 · Shift · D · ▶</span>
+        </button>
+      </div>
+    `;
+  } else if (cType === 'racing') {
+    deck.innerHTML = `
+      <div class="racing-deck">
+        <div class="deck-wing deck-left">
+          <div class="dpad" aria-label="Steering D-Pad">
+            <span></span>
+            <button data-scan="16" aria-label="Throttle Up">▲</button>
+            <span></span>
+            <button data-scan="14" aria-label="Steer Left">◀</button>
+            <button data-scan="167" class="dpad-ok" aria-label="Horn / Confirm">OK</button>
+            <button data-scan="15" aria-label="Steer Right">▶</button>
+            <span></span>
+            <button data-scan="17" aria-label="Reverse">▼</button>
+            <span></span>
+          </div>
+        </div>
+        <div class="racing-pedals">
+          <button data-scan="48" class="pedal-btn nitro-btn" title="Nitro Boost (Space / 0)">
+            ⚡ NITRO
+            <span style="font-size:9px;opacity:0.8;">Key 0 / Space</span>
+          </button>
+          <button data-scan="17" class="pedal-btn pedal-brake" title="Brake / Reverse (S / ↓ / 7)">
+            🛑 BRAKE
+            <span style="font-size:9px;opacity:0.8;">Key 7 / S</span>
+          </button>
+          <button data-scan="16" class="pedal-btn pedal-gas" title="Gas / Accelerate (W / ↑ / 5)">
+            🏁 GAS
+            <span style="font-size:9px;opacity:0.8;">Key 5 / W</span>
+          </button>
+        </div>
+      </div>
+    `;
+  } else if (cType === 'sports') {
+    deck.innerHTML = `
+      <div class="controls-deck-inner" style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+        <div class="deck-wing deck-left">
+          <div class="dpad" aria-label="Directional pad">
+            <span></span>
+            <button data-scan="16" aria-label="Up">▲</button>
+            <span></span>
+            <button data-scan="14" aria-label="Left">◀</button>
+            <button data-scan="167" class="dpad-ok" aria-label="OK">OK</button>
+            <button data-scan="15" aria-label="Right">▶</button>
+            <span></span>
+            <button data-scan="17" aria-label="Down">▼</button>
+            <span></span>
+          </div>
+        </div>
+        <div class="action-grid" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="action-row primary-actions">
+            <button data-scan="53" class="big-action-btn btn-attack" title="Ollie / Jump / Action (Space / 5)">
+              🛹 Ollie
+            </button>
+            <button data-scan="55" class="big-action-btn btn-interact" title="Flip Trick (J / 7)">
+              🔄 Flip
+            </button>
+          </div>
+          <div class="action-row primary-actions">
+            <button data-scan="49" class="big-action-btn btn-magic" title="Grind Trick (K / 1)">
+              ⚡ Grind
+            </button>
+            <button data-scan="57" class="big-action-btn" style="background:#2c3e50;color:#fff;" title="Grab Trick (L / 9)">
+              ✋ Grab
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  } else if (cType === 'arcade' || cType === 'puzzle') {
+    deck.innerHTML = `
+      <div class="controls-deck-inner" style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+        <div class="deck-wing deck-left">
+          <div class="dpad" aria-label="Directional pad">
+            <span></span>
+            <button data-scan="16" aria-label="Up">▲</button>
+            <span></span>
+            <button data-scan="14" aria-label="Left">◀</button>
+            <button data-scan="167" class="dpad-ok" aria-label="OK">OK</button>
+            <button data-scan="15" aria-label="Right">▶</button>
+            <span></span>
+            <button data-scan="17" aria-label="Down">▼</button>
+            <span></span>
+          </div>
+        </div>
+        <div class="action-grid" style="display:flex;gap:12px;align-items:center;">
+          <button data-scan="53" class="big-action-btn btn-attack" style="min-width:76px;min-height:76px;border-radius:50%;" title="Jump / Action / Drop (Space / 5)">
+            🔘 Action
+          </button>
+          <button data-scan="55" class="big-action-btn btn-magic" style="min-width:76px;min-height:76px;border-radius:50%;" title="Rotate / Special (Enter / 7)">
+            🔄 Rotate
+          </button>
+        </div>
+      </div>
+    `;
+  } else {
+    // Default 3D FPS / RPG Deck (Shadowkey, Ashen, Red Faction, Tomb Raider, etc.)
+    deck.innerHTML = `
+      <div class="controls-deck-inner" style="display:flex;justify-content:space-between;width:100%;align-items:flex-start;">
+        <div class="deck-wing deck-left">
+          <div class="dpad" aria-label="Directional pad">
+            <span></span>
+            <button data-scan="16" aria-label="Walk Forward / Up">▲</button>
+            <span></span>
+            <button data-scan="14" aria-label="Turn Left">◀</button>
+            <button data-scan="167" class="dpad-ok" aria-label="Confirm / OK">OK</button>
+            <button data-scan="15" aria-label="Turn Right">▶</button>
+            <span></span>
+            <button data-scan="17" aria-label="Walk Backward / Down">▼</button>
+            <span></span>
+          </div>
+        </div>
+        <div class="deck-wing deck-right">
+          <div class="action-grid">
+            <div class="action-row">
+              <button data-scan="14" class="cam-btn" title="Turn Left (← / J / Mouse)">↺ Turn L</button>
+              <button data-scan="15" class="cam-btn" title="Turn Right (→ / L / Mouse)">↻ Turn R</button>
+            </div>
+            <div class="action-row primary-actions">
+              <button data-scan="53" class="big-action-btn btn-attack" title="Attack / Primary (Space / Left Click / 5)">
+                ⚔️ Atk
+              </button>
+              <button data-scan="51" class="big-action-btn btn-interact" title="Interact / Use / Confirm (E / Enter / 3)">
+                ✋ Use
+              </button>
+              <button data-scan="55" class="big-action-btn btn-magic" title="Spell / Alt Action (Right Click / F / 7)">
+                ✨ Spell
+              </button>
+            </div>
+            <div class="action-row">
+              <button data-scan="50" class="cam-btn" title="Look Up (I / 2)">👁️ Look ▲</button>
+              <button data-scan="56" class="cam-btn" title="Look Down (K / 8)">👁️ Look ▼</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  bindPointerButtons(deck);
+}
+
 function initLibrary() {
   const modal = $('library-modal');
   const backdrop = $('library-backdrop');
@@ -1467,15 +1645,20 @@ function initLibrary() {
       const isCurrent = currentGame && currentGame.id === g.id;
       return `
         <div class="game-card ${isCurrent ? 'current-game' : ''}" onclick="selectGame('${g.id}')">
-          <div class="game-card-header">
-            <span class="game-genre-badge">${g.genre}</span>
-            ${g.is3D ? '<span class="game-3d-badge">3D</span>' : ''}
-            <span class="game-size-badge">${g.sizeMb} MB</span>
-          </div>
-          <div class="game-card-body">
-            <h3 class="game-card-title">${g.title}</h3>
-            <p class="game-card-meta">${g.developer || 'N-Gage'} · ${g.year || '2004'}</p>
-            <p class="game-card-controls">🎮 ${g.hasMouseLook ? '3D Mouse Look + WASD' : (g.controls?.type === 'pinball' ? 'Flippers & Plunger' : 'Gamepad / Keyboard')}</p>
+          <div class="game-card-content">
+            <div class="game-card-thumb">
+              <img src="covers/${g.id}.svg" alt="${g.title}" loading="lazy" onerror="this.src='cover.jpg'">
+            </div>
+            <div class="game-card-details">
+              <div class="game-card-header">
+                <span class="game-genre-badge">${g.genre}</span>
+                ${g.is3D ? '<span class="game-3d-badge">3D</span>' : ''}
+                <span class="game-size-badge">${g.sizeMb} MB</span>
+              </div>
+              <h3 class="game-card-title">${g.title}</h3>
+              <p class="game-card-meta">${g.developer || 'N-Gage'} · ${g.year || '2004'}</p>
+              <p class="game-card-controls">🎮 ${g.hasMouseLook ? '3D Mouse Look + WASD' : (g.controls?.type === 'pinball' ? 'Flippers & Plunger' : (g.controls?.type === 'racing' ? 'Steering & Pedals' : 'Gamepad / Keyboard'))}</p>
+            </div>
           </div>
           <div class="game-card-footer">
             ${isCurrent ? '<span class="current-badge">✓ Playing Now</span>' : '<button class="play-btn">Play Game ▶</button>'}
@@ -1532,7 +1715,7 @@ async function boot() {
   if (window.ek_webaudio_init) window.ek_webaudio_init();
   if (window.__ekAudio?.ensureCtx) window.__ekAudio.ensureCtx();
 
-  const factory = window.createEKA2L1Module || (typeof createEKA2L1Module !== 'undefined' ? createEKA2L1Module : null) || window.EKA2L1;
+  const factory = window.createEKA2L1Module || globalThis.createEKA2L1Module || (typeof createEKA2L1Module !== 'undefined' ? createEKA2L1Module : null) || window.EKA2L1;
   if (typeof factory !== 'function') throw new Error('The emulator module failed to initialize. Reload to retry.');
 
   mod = await factory({

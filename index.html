@@ -26,8 +26,8 @@
     }
   </script>
   <script src="coi-serviceworker.js"></script>
-  <link rel="stylesheet" href="player.css?v=16">
-  <script src="player.js?v=16" defer></script>
+  <link rel="stylesheet" href="player.css?v=21">
+  <script src="player.js?v=21" defer></script>
 </head>
 <body>
   <header>
@@ -126,52 +126,10 @@
           <button data-scan="133" class="quick-btn" title="Cycle Quick Consumables (T / *)">🧪 Potion</button>
         </div>
 
-        <!-- Handheld Keypad Deck -->
+        <!-- Handheld Keypad Deck (Dynamic container per game) -->
         <div class="controls-deck" aria-label="Virtual Controls">
-          
-          <!-- Left Wing: Directional D-Pad -->
-          <div class="deck-wing deck-left">
-            <div class="dpad" aria-label="Directional pad">
-              <span></span>
-              <button data-scan="16" aria-label="Walk Forward / Up">▲</button>
-              <span></span>
-              <button data-scan="14" aria-label="Turn Left">◀</button>
-              <button data-scan="167" class="dpad-ok" aria-label="Confirm / OK">OK</button>
-              <button data-scan="15" aria-label="Turn Right">▶</button>
-              <span></span>
-              <button data-scan="17" aria-label="Walk Backward / Down">▼</button>
-              <span></span>
-            </div>
-          </div>
-
-          <!-- Right Wing: Action Combat & Camera Controls -->
-          <div class="deck-wing deck-right">
-            <div class="action-grid">
-              <!-- Camera Turn Row -->
-              <div class="action-row">
-                <button data-scan="14" class="cam-btn" title="Turn Left (← / J / Mouse)">↺ Turn L</button>
-                <button data-scan="15" class="cam-btn" title="Turn Right (→ / L / Mouse)">↻ Turn R</button>
-              </div>
-
-              <!-- Main Combat & Interaction Action Row -->
-              <div class="action-row primary-actions">
-                <button data-scan="53" class="big-action-btn btn-attack" title="Attack / Primary (Space / Left Click / 5)">
-                  ⚔️ Atk
-                </button>
-                <button data-scan="51" class="big-action-btn btn-interact" title="Interact / Use / Confirm (E / Enter / 3)">
-                  ✋ Use
-                </button>
-                <button data-scan="55" class="big-action-btn btn-magic" title="Spell / Alt Action (Right Click / F / 7)">
-                  ✨ Spell
-                </button>
-              </div>
-
-              <!-- Camera Look Row -->
-              <div class="action-row">
-                <button data-scan="50" class="cam-btn" title="Look Up (I / 2)">👁️ Look ▲</button>
-                <button data-scan="56" class="cam-btn" title="Look Down (K / 8)">👁️ Look ▼</button>
-              </div>
-            </div>
+          <div id="deck-content" class="deck-content" style="width: 100%;">
+            <!-- Dynamically populated per game: Pinball Flippers, Racing Pedals, Combat Action Grid, etc. -->
           </div>
 
           <!-- Classic N-Gage Keypad Drawer -->
@@ -211,6 +169,49 @@
               <!-- Populated dynamically by updateControlsTable() in player.js -->
             </tbody>
           </table>
+        </div>
+
+        <!-- Mile High Pinball Guide (Visible for Pinball) -->
+        <div class="card guide-card" id="pinball-guide-card" style="border-left: 3px solid #e040fb;" hidden>
+          <h2 style="color:#e040fb;">⚡ Mile High Pinball Guide</h2>
+          <p style="font-size:12px;margin:0 0 8px 0;line-height:1.4;">
+            Climb the 80-stage vertical pinball spire! Control flippers with keyboard or virtual triggers:
+          </p>
+          <ul>
+            <li><strong>Left / Right Flippers:</strong> <kbd>A</kbd> / <kbd>D</kbd> or <kbd>Left Shift</kbd> / <kbd>Right Shift</kbd> or on-screen triggers</li>
+            <li><strong>Plunger (Launch Ball):</strong> <kbd>Space</kbd> or <kbd>↓</kbd> (Key 5)</li>
+            <li><strong>Table Nudge / Tilt:</strong> <kbd>W</kbd> or <kbd>↑</kbd> (Key 2) to nudge ball out of outlanes</li>
+            <li><strong>Spire Ascension:</strong> Hit targets to unlock gates and ascend through all 80 unique floors</li>
+            <li><strong>Combo Bonuses:</strong> Multi-ball triggers when lighting up all 3 side bumpers</li>
+          </ul>
+        </div>
+
+        <!-- Pro Racing Guide (Visible for Racing games) -->
+        <div class="card guide-card" id="racing-guide-card" style="border-left: 3px solid #00e5ff;" hidden>
+          <h2 style="color:#00e5ff;">🏁 Pro Racing & Drift Guide</h2>
+          <p style="font-size:12px;margin:0 0 8px 0;line-height:1.4;">
+            Master high-speed cornering and boost management:
+          </p>
+          <ul>
+            <li><strong>Nitro Boost:</strong> Press <kbd>Space</kbd> or <kbd>0</kbd> to burn nitrous oxide for top speed</li>
+            <li><strong>Power Drift:</strong> Tap Brake (<kbd>S</kbd>) while steering to break traction into sharp turns</li>
+            <li><strong>Slipstream:</strong> Tail opponent cars on straights to gain a free aerodynamic draft boost</li>
+            <li><strong>Camera Switch:</strong> Press <kbd>1</kbd> or <kbd>C</kbd> to toggle bumper and chase views</li>
+          </ul>
+        </div>
+
+        <!-- 3D Mouse Look Guide (Visible for 3D FPS games) -->
+        <div class="card guide-card" id="mouselook-guide-card" style="border-left: 3px solid #68d391;" hidden>
+          <h2 style="color:#68d391;">🎯 3D Mouse Look Guide</h2>
+          <p style="font-size:12px;margin:0 0 8px 0;line-height:1.4;">
+            Modern PC-style 360° first-person aiming is active for this game:
+          </p>
+          <ul>
+            <li><strong>Click Canvas:</strong> Click directly inside the game window to lock cursor for mouse aiming</li>
+            <li><strong>Aim / Turn:</strong> Move mouse to freely aim, look up/down, and turn 360°</li>
+            <li><strong>Attack / Interact:</strong> Left Click to attack/shoot; Right Click for magic/alt-fire</li>
+            <li><strong>Unlock Mouse:</strong> Press <kbd>Esc</kbd> anytime to free your cursor</li>
+          </ul>
         </div>
 
         <!-- Developer Cheat Menu (Visible for Shadowkey) -->
@@ -255,6 +256,7 @@
               <p><strong>Genre:</strong> <span id="info-genre">RPG / FPS</span></p>
               <p><strong>Year:</strong> <span id="info-year">2004</span></p>
               <p><strong>3D Engine:</strong> <span id="info-3d">Yes (Full 3D)</span></p>
+              <p><strong>ROM Size:</strong> <span id="info-size">15.2 MB</span></p>
             </div>
           </div>
         </div>

@@ -1253,3 +1253,220 @@ body.modal-open {
   font-size: 12px;
   font-weight: 700;
 }
+
+
+/* Game Card Content with Box Art Thumbnail */
+.game-card-content {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  align-items: flex-start;
+}
+
+.game-card-thumb {
+  width: 62px;
+  height: 86px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  background: #090c12;
+}
+
+.game-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.game-card-details {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Dynamic Controls Deck Containers */
+#deck-content {
+  width: 100%;
+}
+
+.flipper-deck {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 0;
+}
+
+.flipper-btn {
+  flex: 1;
+  min-height: 84px;
+  background: linear-gradient(180deg, #2c0d57 0%, #15042c 100%);
+  border: 2px solid #e040fb;
+  color: #fff;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(224, 64, 251, 0.35);
+  transition: transform 0.08s, background 0.08s, box-shadow 0.08s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  touch-action: none;
+  user-select: none;
+}
+
+.flipper-btn span.flipper-sub {
+  font-size: 10px;
+  color: #caaeff;
+  font-weight: 600;
+}
+
+.flipper-btn:active, .flipper-btn.pressed {
+  transform: translateY(3px) scale(0.98);
+  background: #e040fb;
+  color: #110022;
+  box-shadow: 0 0 25px rgba(224, 64, 251, 0.85);
+}
+
+.flipper-btn:active span.flipper-sub, .flipper-btn.pressed span.flipper-sub {
+  color: #110022;
+}
+
+.flipper-center {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 125px;
+}
+
+.plunger-btn {
+  padding: 12px 14px;
+  background: linear-gradient(180deg, #ff6d00 0%, #d84315 100%);
+  border: 2px solid #ffd600;
+  color: #fff;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(255, 109, 0, 0.4);
+  touch-action: none;
+  user-select: none;
+  transition: transform 0.08s;
+}
+
+.plunger-btn:active, .plunger-btn.pressed {
+  transform: translateY(2px);
+  background: #ffd600;
+  color: #000;
+}
+
+.nudge-btn {
+  padding: 8px 10px;
+  background: #1a202c;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #cbd5e0;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  transition: background 0.08s;
+}
+
+.nudge-btn:active, .nudge-btn.pressed {
+  background: #4a5568;
+  color: #fff;
+}
+
+/* Racing Deck */
+.racing-deck {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.racing-pedals {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.pedal-btn {
+  padding: 16px 20px;
+  font-size: 13px;
+  font-weight: 800;
+  border-radius: 10px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  transition: transform 0.08s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.pedal-gas {
+  background: linear-gradient(180deg, #00c853 0%, #1b5e20 100%);
+  border: 2px solid #69f0ae;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 200, 83, 0.35);
+}
+
+.pedal-gas:active, .pedal-gas.pressed {
+  transform: translateY(2px);
+  background: #69f0ae;
+  color: #000;
+}
+
+.pedal-brake {
+  background: linear-gradient(180deg, #d50000 0%, #b71c1c 100%);
+  border: 2px solid #ff5252;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(213, 0, 0, 0.35);
+}
+
+.pedal-brake:active, .pedal-brake.pressed {
+  transform: translateY(2px);
+  background: #ff5252;
+  color: #fff;
+}
+
+.nitro-btn {
+  background: linear-gradient(180deg, #0091ea 0%, #01579b 100%);
+  border: 2px solid #40c4ff;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 145, 234, 0.35);
+}
+
+.nitro-btn:active, .nitro-btn.pressed {
+  transform: translateY(2px);
+  background: #40c4ff;
+  color: #000;
+}
+
+/* Guide Cards */
+.guide-card {
+  border-left: 3px solid var(--accent);
+}
+
+.guide-card ul {
+  font-size: 11px;
+  margin: 0;
+  padding-left: 16px;
+  color: #a0aec0;
+  line-height: 1.6;
+}
+
+.guide-card ul strong {
+  color: #e2e8f0;
+}
