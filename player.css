@@ -984,6 +984,11 @@ body.modal-open {
   overflow: hidden;
 }
 
+[hidden],
+.library-modal[hidden] {
+  display: none !important;
+}
+
 .library-modal {
   position: fixed;
   inset: 0;
