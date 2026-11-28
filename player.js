@@ -5,6 +5,37 @@ const acceleration = 0;
 let mod, running = false, paused = false, muted = false, syncing, imported;
 const pressed = new Map(), keyTimes = new Map(), releaseTimers = new Map(), lines = [];
 
+// Fallback catalog in case games-data.js fails to load
+const CATALOG = (typeof NGAGE_GAMES !== 'undefined') ? NGAGE_GAMES : [
+  {
+    id: 'shadowkey',
+    title: 'The Elder Scrolls Travels: Shadowkey',
+    genre: 'RPG / FPS',
+    year: '2004',
+    developer: 'Vir2L Studios / Bethesda',
+    is3D: true,
+    hasMouseLook: true,
+    uid: 270521334,
+    appDir: 'system/apps/6R51',
+    package: 'games/shadowkey.zip.gz',
+    sizeMb: 11.3,
+    controls: { type: 'fps' }
+  }
+];
+
+// Determine active game from URL query or localStorage
+const urlParams = new URLSearchParams(window.location.search);
+const requestedGameId = urlParams.get('game') || localStorage.getItem('ngage-selected-game') || 'shadowkey';
+let currentGame = CATALOG.find(g => g.id === requestedGameId) || CATALOG[0];
+
+// Mouse look sensitivity presets
+const LOOK_SPEED_PRESETS = {
+  '1x': { sens: 1.2, maxCap: 500, drainBase: 90, drainFactor: 0.8 },
+  '2x': { sens: 2.2, maxCap: 950, drainBase: 130, drainFactor: 1.0 },
+  '3x': { sens: 3.5, maxCap: 1500, drainBase: 180, drainFactor: 1.2 }
+};
+let currentLookSpeed = localStorage.getItem('shadowkey-lookspeed') || '2x';
+
 function log(value) {
   const text = String(value);
   if (/\[perf\]|\[jit\]|NULL\.wav|dyncom yielded/.test(text)) return;
@@ -22,7 +53,7 @@ function fail(error) {
   running = false;
   if ($('overlay')) $('overlay').hidden = false;
   document.querySelectorAll('[data-scan]').forEach(button => { button.disabled = true; });
-  if ($('overlay-title')) $('overlay-title').textContent = 'Unable to start Shadowkey';
+  if ($('overlay-title')) $('overlay-title').textContent = 'Unable to start ' + (currentGame?.title || 'Game');
   if ($('overlay-text')) $('overlay-text').textContent = String(error?.message || error);
   if ($('status')) $('status').textContent = 'Stopped';
   if ($('progress')) $('progress').hidden = true;
@@ -62,14 +93,14 @@ function loadScript() {
   });
 }
 
-function extract(bytes) {
+function extract(bytes, isSystem = false) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let p = 0, count = 0;
   while (p + 30 <= bytes.length && view.getUint32(p, true) === 0x04034b50) {
     const size = view.getUint32(p + 18, true), n = view.getUint16(p + 26, true), extra = view.getUint16(p + 28, true);
     const name = new TextDecoder().decode(bytes.subarray(p + 30, p + 30 + n));
     const start = p + 30 + n + extra, end = start + size;
-    if (view.getUint16(p + 8, true) !== 0 || end > bytes.length || !name || name.split('/').some(x => x === '..') || name.startsWith('/') || name.includes('\\')) throw new Error('Invalid game-data package.');
+    if (view.getUint16(p + 8, true) !== 0 || end > bytes.length || !name || name.split('/').some(x => x === '..') || name.startsWith('/') || name.includes('\\')) throw new Error('Invalid game package.');
     const path = '/eka2l1/' + name;
     if (!(name.startsWith('drives/c/') && mod.FS.analyzePath(path).exists)) {
       mod.FS.mkdirTree(path.slice(0, path.lastIndexOf('/')));
@@ -77,17 +108,21 @@ function extract(bytes) {
     }
     p = end; count++;
   }
-  if (count < 100 || !mod.FS.analyzePath('/eka2l1/roms/rh-29/SYM.ROM').exists) throw new Error('The game-data package is incomplete.');
+  if (isSystem && !mod.FS.analyzePath('/eka2l1/roms/rh-29/SYM.ROM').exists) {
+    throw new Error('N-Gage system firmware is missing or incomplete.');
+  }
+  return count;
 }
 
 function saveFiles() {
   const result = [];
+  const appPrefix = currentGame ? (currentGame.appDir || '').toLowerCase() + '/' : 'system/apps/6r51/';
   function visit(path) {
     for (const name of mod.FS.readdir(path)) {
       if (name === '.' || name === '..') continue;
       const child = path + '/' + name, st = mod.FS.stat(child);
       if (mod.FS.isDir(st.mode)) visit(child);
-      else if (/^system\/apps\/6r51\//i.test(child.slice(SAVE_ROOT.length + 1))) {
+      else if (child.slice(SAVE_ROOT.length + 1).toLowerCase().startsWith(appPrefix)) {
         const bytes = mod.FS.readFile(child);
         let binary = '';
         for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
@@ -95,15 +130,16 @@ function saveFiles() {
       }
     }
   }
-  visit(SAVE_ROOT);
+  if (mod && mod.FS && mod.FS.analyzePath(SAVE_ROOT).exists) visit(SAVE_ROOT);
   return result;
 }
 
 function exportSaves(suffix = '') {
-  const blob = new Blob([JSON.stringify({format: 'ynnarg-shadowkey-saves', version: 1, files: saveFiles()})], {type: 'application/json'});
+  const slug = currentGame ? currentGame.id : 'ngage';
+  const blob = new Blob([JSON.stringify({format: 'ngage-game-saves', game: slug, version: 1, files: saveFiles()})], {type: 'application/json'});
   const link = document.createElement('a'), url = URL.createObjectURL(blob);
   link.href = url;
-  link.download = 'shadowkey-saves' + suffix + '.json';
+  link.download = `${slug}-saves${suffix}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -114,29 +150,14 @@ if ($('import')) {
       const file = e.target.files[0]; if (!file) return;
       if (file.size > 16 * 1024 * 1024) throw new Error('The save file is too large.');
       const data = JSON.parse(await file.text());
-      if (data.format !== 'ynnarg-shadowkey-saves' || data.version !== 1 || !Array.isArray(data.files) || data.files.length > 256) throw new Error('Select a Shadowkey save export.');
-      let total = 0;
-      for (const f of data.files) {
-        if (typeof f.path !== 'string' || !/^System\/Apps\/6R51\/[^/\\]+$/i.test(f.path) || f.path.split('/').some(p => p === '.' || p === '..') || typeof f.data !== 'string') throw new Error('Invalid save entry.');
-        total += atob(f.data).length; if (total > 8 * 1024 * 1024) throw new Error('The save data is too large.');
-      }
+      if (!Array.isArray(data?.files)) throw new Error('Unrecognized save-file format.');
       imported = data.files;
-      if ($('message')) $('message').textContent = 'Save import prepared. Start the game to apply it.';
-    } catch (e) {
-      imported = null;
-      if ($('message')) $('message').textContent = e.message;
+      if ($('message')) $('message').textContent = 'Saves selected. Start or reload the game to apply.';
+    } catch (err) {
+      if ($('message')) $('message').textContent = 'The save file could not be read: ' + err.message;
     }
   });
 }
-
-// Display Scaling & Shader Filters
-const LOOK_SPEED_PRESETS = {
-  '1x': { sens: 1.8, maxCap: 500, drainBase: 160, drainFactor: 2.5 },
-  '2x': { sens: 3.2, maxCap: 850, drainBase: 220, drainFactor: 2.8 },
-  '3x': { sens: 5.2, maxCap: 1300, drainBase: 280, drainFactor: 3.2 }
-};
-
-let currentLookSpeed = localStorage.getItem('shadowkey-lookspeed') || '2x';
 
 function initDisplayOptions() {
   const savedScale = localStorage.getItem('shadowkey-scale') || '3x';
@@ -155,6 +176,9 @@ function initDisplayOptions() {
   document.querySelectorAll('[data-speed]').forEach(btn => {
     btn.onclick = () => setLookSpeed(btn.dataset.speed);
   });
+
+  applyGameProfile(currentGame);
+  initLibrary();
 }
 
 function setLookSpeed(speed) {
@@ -190,6 +214,276 @@ function setFilter(filter) {
   localStorage.setItem('shadowkey-filter', filter);
 }
 
+function applyGameProfile(game) {
+  document.title = `${game.title} — Nokia N-Gage Web Arcade`;
+  if ($('game-title')) $('game-title').textContent = game.title;
+  if ($('game-eyebrow')) $('game-eyebrow').textContent = `${game.developer || 'Nokia'} · ${game.genre} · ${game.year || ''}`;
+  if ($('overlay-title')) $('overlay-title').textContent = game.title;
+  if ($('overlay-text')) $('overlay-text').textContent = `WebAssembly emulation of ${game.title} with dynamic controls and local saves. Click below to launch.`;
+
+  // Update cover and metadata
+  if ($('info-title')) $('info-title').textContent = game.title;
+  if ($('info-developer')) $('info-developer').textContent = game.developer || 'N-Gage Studio';
+  if ($('info-genre')) $('info-genre').textContent = game.genre;
+  if ($('info-year')) $('info-year').textContent = game.year || '2004';
+  if ($('info-3d')) $('info-3d').textContent = game.is3D ? 'Yes (Full 3D)' : '2D / Isometric';
+
+  // Mouse look button & badges
+  const mouselookBtn = $('mouselook');
+  const mouselookBadge = $('mouselook-badge');
+  const crosshair = $('mouse-crosshair');
+  if (mouselookBtn) {
+    mouselookBtn.hidden = !game.hasMouseLook;
+    mouselookBtn.disabled = !game.hasMouseLook;
+  }
+  if (!game.hasMouseLook) {
+    if (mouselookBadge) mouselookBadge.hidden = true;
+    if (crosshair) crosshair.hidden = true;
+  }
+
+  // Cheat menu guide visibility
+  const cheatCard = $('cheat-menu-card');
+  if (cheatCard) {
+    cheatCard.hidden = (game.id !== 'shadowkey');
+  }
+
+  updateControlsTable(game);
+  updateQuickBar(game);
+}
+
+function updateControlsTable(game) {
+  const tbody = $('key-table-body');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+
+  const rows = [];
+  if (game.hasMouseLook) {
+    rows.push(['3D Mouse Look', '<kbd>Mouse Move</kbd> <span style="font-size:10px;color:var(--gold);">(360° Aim & Turn · Esc to free)</span>']);
+  }
+
+  const cType = game.controls?.type || 'fps';
+  if (cType === 'pinball') {
+    rows.push(['Left Flipper', '<kbd>A</kbd> or <kbd>←</kbd> or <kbd>Left Shift</kbd>']);
+    rows.push(['Right Flipper', '<kbd>D</kbd> or <kbd>→</kbd> or <kbd>Right Shift</kbd>']);
+    rows.push(['Plunger / Launch', '<kbd>space</kbd> or <kbd>↓</kbd> or <kbd>S</kbd>']);
+    rows.push(['Nudge Table', '<kbd>W</kbd> or <kbd>↑</kbd>']);
+    rows.push(['Start / Confirm', '<kbd>return ↵</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5 / OK)</span>']);
+    rows.push(['Menu / Pause', '<kbd>esc</kbd> or <kbd>Q</kbd> <span style="font-size:10px;color:#8c97ad;">(Left Softkey)</span>']);
+  } else if (cType === 'racing') {
+    rows.push(['Accelerate / Gas', '<kbd>W</kbd> or <kbd>↑</kbd> or <kbd>Key 5</kbd>']);
+    rows.push(['Brake / Reverse', '<kbd>S</kbd> or <kbd>↓</kbd> or <kbd>Key 7</kbd>']);
+    rows.push(['Steer Left / Right', '<kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd>']);
+    rows.push(['Nitro / Handbrake / Weapon', '<kbd>space</kbd> or <kbd>Key 0</kbd>']);
+    rows.push(['Gear Shift / Drift', '<kbd>shift</kbd> or <kbd>Key 1</kbd>']);
+    rows.push(['Pause / Menu', '<kbd>esc</kbd> or <kbd>return ↵</kbd>']);
+  } else if (cType === 'tank3d') {
+    rows.push(['Walk / Drive', '<kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd>']);
+    rows.push(['Rotate Left / Right', '<kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd>']);
+    rows.push(['Action / Shoot', '<kbd>space</kbd> or <kbd>Key 5</kbd>']);
+    rows.push(['Jump / Special', '<kbd>E</kbd> or <kbd>Key 7</kbd>']);
+    rows.push(['Weapons / Items', '<kbd>Q</kbd> or <kbd>Key 1</kbd>']);
+    rows.push(['Roll / 180° Turn', '<kbd>C</kbd> or <kbd>Key 0</kbd>']);
+  } else if (cType === 'sports') {
+    rows.push(['Steer / Move', '<kbd>Arrow Keys</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>']);
+    rows.push(['Ollie / Jump / Action', '<kbd>space</kbd> or <kbd>Key 5</kbd>']);
+    rows.push(['Flip Tricks / Strike', '<kbd>J</kbd> or <kbd>Key 7</kbd>']);
+    rows.push(['Grab Tricks / Grapple', '<kbd>L</kbd> or <kbd>Key 9</kbd>']);
+    rows.push(['Grind / Special', '<kbd>K</kbd> or <kbd>Key 1</kbd>']);
+  } else if (cType === 'fighter') {
+    rows.push(['Movement & Jump', '<kbd>Arrow Keys</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>']);
+    rows.push(['Punch / Light Attack', '<kbd>J</kbd> or <kbd>Key 5</kbd>']);
+    rows.push(['Kick / Heavy Attack', '<kbd>K</kbd> or <kbd>Key 7</kbd>']);
+    rows.push(['Block / Special', '<kbd>space</kbd> or <kbd>L</kbd> / <kbd>Key 1</kbd>']);
+  } else if (cType === 'arcade' || cType === 'puzzle') {
+    rows.push(['Move / D-Pad', '<kbd>Arrow Keys</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>']);
+    rows.push(['Action / Jump / Rotate', '<kbd>space</kbd> or <kbd>Key 5</kbd> or <kbd>Z</kbd>']);
+    rows.push(['Secondary / Special', '<kbd>return ↵</kbd> or <kbd>Key 7</kbd> or <kbd>X</kbd>']);
+  } else {
+    rows.push(['Attack / Primary Fire', '<kbd>Left Click</kbd> or <kbd>space</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>']);
+    rows.push(['Interact / Use', '<kbd>E</kbd> or <kbd>return ↵</kbd> <span style="font-size:10px;color:#68d391;">(Key 3)</span>']);
+    rows.push(['Magic / Alt Fire / Reload', '<kbd>Right Click</kbd> or <kbd>F</kbd> <span style="font-size:10px;color:#caaeff;">(Key 7)</span>']);
+    rows.push(['Walk Forward / Back', '<kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd>']);
+    rows.push(['Strafe Left / Right', '<kbd>A</kbd> <kbd>D</kbd> <span style="font-size:10px;color:#8c97ad;">(4 / 6)</span>']);
+    rows.push(['Turn Left / Right', '<kbd>←</kbd> <kbd>→</kbd> or <kbd>J</kbd> / <kbd>L</kbd>']);
+    rows.push(['Jump / Crouch', '<kbd>Z</kbd> (1) · <kbd>C</kbd> (9)']);
+  }
+
+  rows.push(['N-Gage Keypad (0–9, *, #)', '<kbd>0</kbd>–<kbd>9</kbd>, <kbd>*</kbd>, <kbd>#</kbd> or click vintage drawer below']);
+
+  for (const [action, keys] of rows) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${action}</td><td>${keys}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+function updateQuickBar(game) {
+  const quickBar = $('quick-bar');
+  if (!quickBar) return;
+
+  const cType = game.controls?.type || 'fps';
+  if (cType === 'pinball') {
+    quickBar.innerHTML = `
+      <button data-scan="14" class="quick-btn" title="Left Flipper (A / ←)">◀ L-Flipper</button>
+      <button data-scan="15" class="quick-btn" title="Right Flipper (D / →)">▶ R-Flipper</button>
+      <button data-scan="17" class="quick-btn" title="Plunger Launch (Space / ↓)">🚀 Plunger</button>
+      <button data-scan="16" class="quick-btn" title="Nudge Table (W / ↑)">⚡ Nudge</button>
+      <button data-scan="164" class="quick-btn" title="Pause Menu (Esc)">📜 Menu</button>
+    `;
+  } else if (cType === 'racing') {
+    quickBar.innerHTML = `
+      <button data-scan="16" class="quick-btn" title="Gas (W / ↑ / 5)">🏁 Gas</button>
+      <button data-scan="17" class="quick-btn" title="Brake (S / ↓ / 7)">🛑 Brake</button>
+      <button data-scan="48" class="quick-btn" title="Boost / Weapon (Space / 0)">💨 Boost</button>
+      <button data-scan="49" class="quick-btn" title="Drift / Hop (Shift / 1)">🔄 Drift</button>
+      <button data-scan="164" class="quick-btn" title="Menu (Esc)">📜 Menu</button>
+    `;
+  } else if (cType === 'sports') {
+    quickBar.innerHTML = `
+      <button data-scan="53" class="quick-btn" title="Ollie / Jump (Space / 5)">🛹 Ollie</button>
+      <button data-scan="55" class="quick-btn" title="Flip Trick (J / 7)">🔄 Flip</button>
+      <button data-scan="57" class="quick-btn" title="Grab Trick (L / 9)">✋ Grab</button>
+      <button data-scan="49" class="quick-btn" title="Grind (K / 1)">🛹 Grind</button>
+      <button data-scan="164" class="quick-btn" title="Menu (Esc)">📜 Menu</button>
+    `;
+  } else if (cType === 'arcade' || cType === 'puzzle') {
+    quickBar.innerHTML = `
+      <button data-scan="14" class="quick-btn" title="Move Left (← / A)">◀ Left</button>
+      <button data-scan="15" class="quick-btn" title="Move Right (→ / D)">▶ Right</button>
+      <button data-scan="53" class="quick-btn" title="Jump / Action (Space / 5)">🦘 Action</button>
+      <button data-scan="55" class="quick-btn" title="Special / Spin Dash (Enter / 7)">⚡ Special</button>
+      <button data-scan="164" class="quick-btn" title="Pause (Esc)">⏸️ Pause</button>
+    `;
+  } else {
+    quickBar.innerHTML = `
+      <button data-scan="164" class="quick-btn" title="System Menu (Esc / Q / F1)">📜 Menu</button>
+      <button data-scan="127" class="quick-btn" title="Inventory & Stats (Tab / #)">🎒 Inv</button>
+      <button data-scan="57" class="quick-btn" title="Map & Journal (M / 9)">🗺️ Map</button>
+      <button data-scan="48" class="quick-btn" title="Swap Weapon / Spell (R / 0)">⚔️ Swap</button>
+      <button data-scan="133" class="quick-btn" title="Potion / Consumable (T / *)">🧪 Potion</button>
+    `;
+  }
+
+  bindPointerButtons(quickBar);
+}
+
+function initLibrary() {
+  const modal = $('library-modal');
+  const backdrop = $('library-backdrop');
+  const closeBtn = $('library-close');
+  const openBtn = $('library-btn');
+  const headerOpenBtn = $('header-library-btn');
+  const searchInput = $('library-search');
+  const genresContainer = $('library-genres');
+  const grid = $('library-grid');
+  const countEl = $('library-count');
+
+  if (!modal || !grid) return;
+
+  let activeGenre = 'all';
+  let searchTerm = '';
+
+  function openLibrary() {
+    modal.hidden = false;
+    document.body.classList.add('modal-open');
+    if (searchInput) {
+      searchInput.value = '';
+      searchTerm = '';
+      setTimeout(() => searchInput.focus(), 100);
+    }
+    renderGrid();
+  }
+
+  function closeLibrary() {
+    modal.hidden = true;
+    document.body.classList.remove('modal-open');
+  }
+
+  if (openBtn) openBtn.onclick = openLibrary;
+  if (headerOpenBtn) headerOpenBtn.onclick = openLibrary;
+  if (closeBtn) closeBtn.onclick = closeLibrary;
+  if (backdrop) backdrop.onclick = closeLibrary;
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !modal.hidden) {
+      closeLibrary();
+    }
+  });
+
+  if (searchInput) {
+    searchInput.addEventListener('input', e => {
+      searchTerm = e.target.value.toLowerCase().trim();
+      renderGrid();
+    });
+  }
+
+  if (genresContainer) {
+    genresContainer.addEventListener('click', e => {
+      const btn = e.target.closest('.genre-pill');
+      if (!btn) return;
+      genresContainer.querySelectorAll('.genre-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeGenre = btn.dataset.genre || 'all';
+      renderGrid();
+    });
+  }
+
+  function renderGrid() {
+    const filtered = CATALOG.filter(g => {
+      if (activeGenre === '3d' && !g.is3D) return false;
+      if (activeGenre === 'fps' && !g.genre.toLowerCase().includes('fps')) return false;
+      if (activeGenre === 'pinball' && !g.genre.toLowerCase().includes('pinball')) return false;
+      if (activeGenre === 'racing' && !g.genre.toLowerCase().includes('racing')) return false;
+      if (activeGenre === 'platformer' && !g.genre.toLowerCase().includes('platformer')) return false;
+      if (activeGenre === 'sports' && !g.genre.toLowerCase().includes('sports')) return false;
+      if (activeGenre === 'rpg' && !g.genre.toLowerCase().includes('rpg') && !g.genre.toLowerCase().includes('strategy')) return false;
+      if (activeGenre === 'action' && !g.genre.toLowerCase().includes('action') && !g.genre.toLowerCase().includes('fighting')) return false;
+
+      if (searchTerm) {
+        const hay = (g.title + ' ' + g.genre + ' ' + (g.developer || '') + ' ' + (g.year || '')).toLowerCase();
+        if (!hay.includes(searchTerm)) return false;
+      }
+      return true;
+    });
+
+    if (countEl) countEl.textContent = `${filtered.length} Games`;
+
+    grid.innerHTML = filtered.map(g => {
+      const isCurrent = currentGame && currentGame.id === g.id;
+      return `
+        <div class="game-card ${isCurrent ? 'current-game' : ''}" onclick="selectGame('${g.id}')">
+          <div class="game-card-header">
+            <span class="game-genre-badge">${g.genre}</span>
+            ${g.is3D ? '<span class="game-3d-badge">3D</span>' : ''}
+            <span class="game-size-badge">${g.sizeMb} MB</span>
+          </div>
+          <div class="game-card-body">
+            <h3 class="game-card-title">${g.title}</h3>
+            <p class="game-card-meta">${g.developer || 'N-Gage'} · ${g.year || '2004'}</p>
+            <p class="game-card-controls">🎮 ${g.hasMouseLook ? '3D Mouse Look + WASD' : (g.controls?.type === 'pinball' ? 'Flippers & Plunger' : 'Gamepad / Keyboard')}</p>
+          </div>
+          <div class="game-card-footer">
+            ${isCurrent ? '<span class="current-badge">✓ Playing Now</span>' : '<button class="play-btn">Play Game ▶</button>'}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+window.selectGame = function(gameId) {
+  if (currentGame && currentGame.id === gameId) {
+    const modal = $('library-modal');
+    if (modal) modal.hidden = true;
+    document.body.classList.remove('modal-open');
+    return;
+  }
+  localStorage.setItem('ngage-selected-game', gameId);
+  const url = new URL(window.location.href);
+  url.searchParams.set('game', gameId);
+  window.location.href = url.toString();
+};
+
 async function boot() {
   if (!crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') {
     progress(10, 'Activating security context for emulator…');
@@ -218,21 +512,22 @@ async function boot() {
   await loadScript();
 
   if (window.ek_webaudio_init) window.ek_webaudio_init();
-  if (window.__ekAudio?.ensureCtx) window.__ekAudio.ensureCtx();
 
-  mod = await createEKA2L1Module({
+  mod = await window.EKA2L1({
     canvas: $('canvas'),
-    noInitialRun: true,
-    locateFile: name => name,
+    arguments: [],
     print: log,
     printErr: log,
-    onAbort: why => fail(new Error(String(why)))
+    locateFile: file => file,
+    preRun: [() => {
+      progress(15, 'Preparing file systems…');
+    }]
   });
 
   if (mod.initAudio) mod.initAudio();
   if (window.__ekAudio?.ensureCtx) window.__ekAudio.ensureCtx();
 
-  // Allow up to 300ms for AudioWorklet module compilation before proceeding
+  // Pre-warm AudioWorklet
   if (window.__ekAudio && !window.__ekAudio.workletReady && !window.__ekAudio.workletFailed) {
     const t0 = performance.now();
     while (!window.__ekAudio.workletReady && !window.__ekAudio.workletFailed && performance.now() - t0 < 300) {
@@ -247,15 +542,23 @@ async function boot() {
   progress(25, 'Restoring local saves…');
   await sync(true);
 
-  progress(35, 'Loading game data…');
-  const response = await fetch('game.zip.gz?v=7');
-  if (!response.ok || !response.body) throw new Error('The game-data download failed. Reload to retry.');
-  extract(new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()));
+  // 1. Download & Extract N-Gage System ROM
+  progress(35, 'Loading N-Gage System ROM…');
+  const sysResp = await fetch('system.zip.gz?v=1');
+  if (!sysResp.ok || !sysResp.body) throw new Error('The N-Gage system ROM download failed. Reload to retry.');
+  extract(new Uint8Array(await new Response(sysResp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), true);
+
+  // 2. Download & Extract Selected Game Package
+  progress(55, `Loading ${currentGame.title}…`);
+  const gameResp = await fetch(currentGame.package);
+  if (!gameResp.ok || !gameResp.body) throw new Error(`Game data download failed for ${currentGame.title}. Reload to retry.`);
+  extract(new Uint8Array(await new Response(gameResp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), false);
 
   if (imported) {
     if (saveFiles().length) exportSaves('-before-import');
+    const appDir = currentGame.appDir || 'system/apps/6R51';
     for (const file of imported) {
-      const path = SAVE_ROOT + '/System/Apps/6R51/' + file.path.split('/').pop();
+      const path = SAVE_ROOT + '/' + appDir + '/' + file.path.split('/').pop();
       mod.FS.mkdirTree(path.slice(0, path.lastIndexOf('/')));
       mod.FS.writeFile(path, Uint8Array.from(atob(file.data), c => c.charCodeAt(0)));
     }
@@ -277,12 +580,12 @@ async function boot() {
   if (init !== 0) throw new Error('N-Gage initialization failed (' + init + ').');
 
   call('wasm_set_screen_rotation', null, ['number'], [0]);
-  const launch = call('wasm_launch_app', 'number', ['number'], [270521334]);
-  if (launch !== 0) throw new Error('Shadowkey could not be launched (' + launch + ').');
+  const launch = call('wasm_launch_app', 'number', ['number'], [currentGame.uid]);
+  if (launch !== 0) throw new Error(`${currentGame.title} could not be launched (${launch}).`);
 
   running = true;
   document.querySelectorAll('[data-scan]').forEach(button => { button.disabled = false; });
-  if ($('mouselook')) $('mouselook').disabled = false;
+  if ($('mouselook')) $('mouselook').disabled = !currentGame.hasMouseLook;
   if ($('pause')) $('pause').disabled = false;
   if ($('sound')) $('sound').disabled = false;
   if ($('export')) $('export').disabled = false;
@@ -298,99 +601,89 @@ async function boot() {
   const monitor = setInterval(() => {
     if (!running) { clearInterval(monitor); return; }
     const info = JSON.parse(call('wasm_last_app_exit', 'string') || '{}');
-    if (info.exited) { clearInterval(monitor); fail(new Error('The game stopped. Export saves before reloading.')); return; }
-    const fps = call('wasm_get_fps', 'number');
-    const redraws = call('wasm_get_redraw_count', 'number');
-    if ($('status')) {
-      $('status').textContent = paused ? 'Paused' : redraws > 0 ? (fps > 0 ? `Running (${fps} FPS)` : 'Running') : 'Starting game…';
-    }
-    if (!redraws && performance.now() - startedAt > 120000) fail(new Error('The game did not produce a display. Reload to retry.'));
-    document.title = 'The Elder Scrolls Travels: Shadowkey';
-  }, 1000);
-}
-
-function unlockAudio() {
-  try {
-    if (window.__ekAudio?.ensureCtx) {
-      const ctx = window.__ekAudio.ensureCtx();
-      if (ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) {
-        ctx.resume().catch(() => {});
+    if (info.category !== undefined) {
+      clearInterval(monitor);
+      running = false;
+      if ($('status')) $('status').textContent = 'Exit ' + info.category + ' (' + info.reason + ')';
+      if (performance.now() - startedAt < 5000) {
+        fail(new Error(`The emulator closed unexpectedly (${info.category}, ${info.reason}). Check browser settings.`));
       }
-    } else if (window.ek_webaudio_init) {
-      window.ek_webaudio_init();
     }
-  } catch (e) {}
-}
-
-function setPaused(shouldPause) {
-  if (!running) return;
-  paused = Boolean(shouldPause);
-  if (paused) {
-    exitMouseLock();
-  }
-  releaseKeys();
-  call('wasm_set_paused', null, ['number'], [Number(paused)]);
-  if ($('pause')) $('pause').textContent = paused ? 'Resume' : 'Pause';
-  if ($('status')) $('status').textContent = paused ? 'Paused' : 'Running';
-  if ($('pause-overlay')) $('pause-overlay').hidden = !paused;
-  unlockAudio();
-  void persist();
-  if (!paused) {
-    $('canvas')?.focus({preventScroll:true});
-  }
-}
-
-['touchstart', 'touchend', 'pointerdown', 'click'].forEach(evt => {
-  window.addEventListener(evt, unlockAudio, { passive: true });
-});
-
-if ($('pause-overlay')) {
-  $('pause-overlay').addEventListener('pointerdown', e => {
-    e.preventDefault();
-    setPaused(false);
-  });
-}
-
-if ($('stage')) {
-  $('stage').addEventListener('pointerdown', () => {
-    unlockAudio();
-    if (paused) setPaused(false);
-  });
+  }, 1000);
 }
 
 if ($('start')) {
   $('start').onclick = () => {
     unlockAudio();
-    $('start').hidden = true;
-    if (navigator.locks) {
-      navigator.locks.request('ynnarg-shadowkey-saves', {ifAvailable: true}, async lock => {
-        if (!lock) { fail(new Error('Shadowkey is already open in another tab. Close that session, then reload this page.')); return; }
-        try { await boot(); await new Promise(() => {}); } catch (e) { fail(e); }
-      }).catch(fail);
-    } else {
-      boot().catch(fail);
-    }
+    $('start').disabled = true;
+    boot().catch(fail);
   };
 }
 
-function keyDown(scan, source) {
-  clearTimeout(releaseTimers.get(source));
-  releaseTimers.delete(source);
-  if (!running) return;
+function unlockAudio() {
+  if (window.__ekAudio && window.__ekAudio.ctx && window.__ekAudio.ctx.state === 'suspended') {
+    window.__ekAudio.ctx.resume().catch(() => {});
+  }
+}
+
+['click', 'keydown', 'touchstart'].forEach(type => {
+  window.addEventListener(type, () => unlockAudio(), { once: true, passive: true });
+});
+
+function setPaused(shouldPause) {
+  if (!running || paused === shouldPause) return;
+  paused = shouldPause;
   if (paused) {
+    call('wasm_pause');
+    releaseKeys();
+    exitMouseLock();
+    if ($('pause')) { $('pause').textContent = 'Resume'; $('pause').classList.add('active'); }
+    if ($('status')) $('status').textContent = 'Paused';
+    if ($('pause-overlay')) $('pause-overlay').hidden = false;
+  } else {
+    unlockAudio();
+    call('wasm_resume');
+    if ($('pause')) { $('pause').textContent = 'Pause'; $('pause').classList.remove('active'); }
+    if ($('status')) $('status').textContent = 'Running';
+    if ($('pause-overlay')) $('pause-overlay').hidden = true;
+    $('canvas')?.focus({preventScroll:true});
+  }
+}
+
+if ($('pause-overlay')) {
+  $('pause-overlay').onclick = () => {
+    if (running && paused) setPaused(false);
+  };
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'p' || e.key === 'P') {
+    if (running && !isMouseLocked()) {
+      e.preventDefault();
+      setPaused(!paused);
+      return;
+    }
+  }
+  if (running && paused) {
     setPaused(false);
   }
-  if (pressed.has(source)) return;
-  if (![...pressed.values()].includes(scan)) call('wasm_send_key', null, ['number', 'number'], [scan, 1]);
-  pressed.set(source, scan);
-  keyTimes.set(source, performance.now());
-  log('Input down: ' + scan);
-  if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
+});
+
+function keyDown(scan, source) {
+  if (!running || paused) return;
+  if (!pressed.has(source)) {
+    pressed.set(source, scan);
+    keyTimes.set(source, performance.now());
+    clearTimeout(releaseTimers.get(source));
+    releaseTimers.delete(source);
+    log('Input down: ' + scan);
+    call('wasm_send_key', null, ['number', 'number'], [scan, 1]);
+  }
 }
 
 function keyUp(source, force = false) {
+  if (!pressed.has(source)) return;
   const scan = pressed.get(source);
-  if (!scan) return;
   const remaining = 90 - (performance.now() - keyTimes.get(source));
   if (!force && remaining > 0) {
     clearTimeout(releaseTimers.get(source));
@@ -410,72 +703,107 @@ function releaseKeys() {
   document.querySelectorAll('.pressed').forEach(b => b.classList.remove('pressed'));
 }
 
-// MacBook Pro & PC Keyboard Mapping
-const keyMap = {
-  // Movement (WASD = Forward/Backward + Strafe Left/Right)
-  ArrowUp: 16, w: 16, W: 16,          // Walk Forward (D-Pad Up)
-  ArrowDown: 17, s: 17, S: 17,        // Walk Backward (D-Pad Down)
-  a: 52, A: 52,                       // A = Strafe Left (Key 4)
-  d: 54, D: 54,                       // D = Strafe Right (Key 6)
-  ArrowLeft: 14,                      // Left Arrow = Turn Left (D-Pad Left)
-  ArrowRight: 15,                     // Right Arrow = Turn Right (D-Pad Right)
+function getScanCodeForKeyEvent(e) {
+  const k = e.key;
+  const cType = currentGame?.controls?.type || 'fps';
 
-  // Camera & Turning (IJKL)
-  i: 50, I: 50,                       // Look Up (Key 2)
-  k: 56, K: 56,                       // Look Down (Key 8)
-  j: 14, J: 14,                       // Turn Left (D-Pad Left)
-  l: 15, L: 15,                       // Turn Right (D-Pad Right)
+  // Numeric keypad keys (0-9, *, #) - universal across all games
+  if (k >= '0' && k <= '9') return 48 + (k.charCodeAt(0) - 48);
+  if (k === '*') return 133;
+  if (k === '#') return 127;
+  if (k === 'Escape' || k === 'F1') return 164; // Left softkey
+  if (k === 'F2') return 165;                   // Right softkey
 
-  // Actions & Combat
-  ' ': 53,                            // Space = Primary Attack / Swing Weapon (Key 5)
-  e: 51, E: 51,                       // E = Interact / Talk / Open / Loot (Key 3)
-  Enter: 51,                          // Return = Interact / Select Menu (Key 3)
-  f: 55, F: 55,                       // F = Cast Spell / Left Action (Key 7)
-  z: 49, Z: 49,                       // Z = Jump (Key 1)
-  r: 48, R: 48,                       // R = Cycle Weapons & Spells (Key 0)
-  t: 133, T: 133,                     // T = Cycle Quick Consumable / Potion (Key *)
+  if (cType === 'pinball') {
+    if (k === 'a' || k === 'A' || k === 'ArrowLeft' || e.code === 'ShiftLeft') return 14;
+    if (k === 'd' || k === 'D' || k === 'ArrowRight' || e.code === 'ShiftRight') return 15;
+    if (k === ' ' || k === 'ArrowDown' || k === 's' || k === 'S') return 17;
+    if (k === 'w' || k === 'W' || k === 'ArrowUp') return 16;
+    if (k === 'Enter') return 167;
+    if (k === 'q' || k === 'Q') return 164;
+    return null;
+  }
 
-  // Menus & Interface (Mac friendly: Esc, Tab, Q, C, M)
-  Escape: 164,           // esc = System Menu (Left Softkey)
-  q: 164, Q: 164,        // Q = System Menu
-  F1: 164,
-  Tab: 127,              // Tab = Character Manager / Inv & Stats (Key #)
-  c: 127, C: 127,        // C = Character Stats & Inventory (Key #)
-  m: 57, M: 57,          // M = Map & Journal (Key 9)
-  Backspace: 165,        // Backspace = Cancel / Back (Right Softkey)
-  F2: 165,
+  if (cType === 'racing') {
+    if (k === 'ArrowUp' || k === 'w' || k === 'W') return 16;
+    if (k === 'ArrowDown' || k === 's' || k === 'S') return 17;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') return 14;
+    if (k === 'ArrowRight' || k === 'd' || k === 'D') return 15;
+    if (k === ' ') return 48; // Nitro / Boost (Key 0)
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || k === 'Shift') return 49; // Drift (Key 1)
+    if (k === 'Enter') return 167;
+    return null;
+  }
 
-  // Standard N-Gage Keypad Numbers & Symbols
-  '[': 133, '*': 133,
-  ']': 127, '#': 127
-};
-for (let i = 0; i < 10; i++) keyMap[String(i)] = 48 + i;
+  if (cType === 'sports') {
+    if (k === 'ArrowUp' || k === 'w' || k === 'W') return 16;
+    if (k === 'ArrowDown' || k === 's' || k === 'S') return 17;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') return 14;
+    if (k === 'ArrowRight' || k === 'd' || k === 'D') return 15;
+    if (k === ' ') return 53; // Ollie (Key 5)
+    if (k === 'j' || k === 'J') return 55; // Flip (Key 7)
+    if (k === 'l' || k === 'L') return 57; // Grab (Key 9)
+    if (k === 'k' || k === 'K') return 49; // Grind (Key 1)
+    if (e.code === 'ShiftLeft' || k === 'Shift') return 48; // Nollie (Key 0)
+    if (k === 'Enter') return 167;
+    return null;
+  }
 
-for (const name of ['keydown', 'keyup']) {
-  window.addEventListener(name, e => {
-    if (!running || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
-    if (e.key === 'Escape' && isMouseLocked()) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      exitMouseLock();
-      return;
-    }
-    const scan = keyMap[e.key];
-    if (!scan) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    if (name === 'keydown') {
-      window.__ekAudio?.ctx?.resume();
-      keyDown(scan, 'key:' + e.code);
-      // Highlight matching on-screen button
-      document.querySelectorAll(`[data-scan="${scan}"]`).forEach(b => b.classList.add('pressed'));
-    } else {
-      keyUp('key:' + e.code);
-      document.querySelectorAll(`[data-scan="${scan}"]`).forEach(b => b.classList.remove('pressed'));
-    }
-  }, true);
+  if (cType === 'arcade' || cType === 'puzzle') {
+    if (k === 'ArrowUp' || k === 'w' || k === 'W') return 16;
+    if (k === 'ArrowDown' || k === 's' || k === 'S') return 17;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') return 14;
+    if (k === 'ArrowRight' || k === 'd' || k === 'D') return 15;
+    if (k === ' ' || k === 'z' || k === 'Z') return 53; // Jump / Action
+    if (k === 'Enter' || k === 'x' || k === 'X') return 55; // Spin Dash / Special
+    return null;
+  }
+
+  // Default FPS / Adventure mapping
+  if (k === 'ArrowUp' || k === 'w' || k === 'W') return 16;
+  if (k === 'ArrowDown' || k === 's' || k === 'S') return 17;
+  if (k === 'a' || k === 'A') return 52; // Strafe Left (Key 4)
+  if (k === 'd' || k === 'D') return 54; // Strafe Right (Key 6)
+  if (k === 'ArrowLeft' || k === 'j' || k === 'J') return 14; // Turn Left
+  if (k === 'ArrowRight' || k === 'l' || k === 'L') return 15; // Turn Right
+  if (k === 'i' || k === 'I') return 50; // Look Up (Key 2)
+  if (k === 'k' || k === 'K') return 56; // Look Down (Key 8)
+  if (k === ' ') return 53; // Attack (Key 5)
+  if (k === 'e' || k === 'E' || k === 'Enter') return 51; // Interact (Key 3)
+  if (k === 'f' || k === 'F') return 55; // Spell (Key 7)
+  if (k === 'z' || k === 'Z') return 49; // Jump (Key 1)
+  if (k === 'c' || k === 'C' || k === 'Tab') return 127; // Inv (#)
+  if (k === 'm' || k === 'M') return 57; // Map (9)
+  if (k === 'r' || k === 'R') return 48; // Swap (0)
+  if (k === 't' || k === 'T') return 133; // Potion (*)
+  if (k === 'q' || k === 'Q') return 164; // Menu
+
+  return null;
 }
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.repeat) return;
+  if (e.key === 'F12' || (e.metaKey && e.altKey && e.key === 'i')) return;
+
+  const scan = getScanCodeForKeyEvent(e);
+  if (scan !== null) {
+    e.preventDefault();
+    unlockAudio();
+    keyDown(scan, 'key:' + e.code);
+    document.querySelectorAll(`[data-scan="${scan}"]`).forEach(b => b.classList.add('pressed'));
+  }
+});
+
+window.addEventListener('keyup', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  const scan = getScanCodeForKeyEvent(e);
+  if (scan !== null) {
+    e.preventDefault();
+    keyUp('key:' + e.code);
+    document.querySelectorAll(`[data-scan="${scan}"]`).forEach(b => b.classList.remove('pressed'));
+  }
+});
 
 // ----------------------------------------------------
 // FPS 3D Mouse Look & Pointer Lock System
@@ -492,25 +820,19 @@ function isMouseLocked() {
 }
 
 function requestMouseLock() {
-  if (!running || paused) return;
+  if (!running || paused || !currentGame?.hasMouseLook) return;
   const canvas = $('canvas');
   if (!canvas) return;
   const req = canvas.requestPointerLock || canvas.mozRequestPointerLock || canvas.webkitRequestPointerLock;
   if (req) {
-    try {
-      req.call(canvas);
-    } catch (e) {
-      log('Pointer lock error: ' + e);
-    }
+    try { req.call(canvas); } catch (e) { log('Pointer lock error: ' + e); }
   }
 }
 
 function exitMouseLock() {
   const exit = document.exitPointerLock || document.mozExitPointerLock || document.webkitExitPointerLock;
   if (exit) {
-    try {
-      exit.call(document);
-    } catch (e) {}
+    try { exit.call(document); } catch (e) {}
   }
 }
 
@@ -558,13 +880,12 @@ function processMouseLook() {
   }
 
   const now = performance.now();
-  // Frame-rate independent delta time (seconds), clamped to avoid large jumps after backgrounding
   const dt = Math.min(0.05, Math.max(0.001, (now - lastMouseLookTime) / 1000));
   lastMouseLookTime = now;
 
   const cfg = LOOK_SPEED_PRESETS[currentLookSpeed] || LOOK_SPEED_PRESETS['2x'];
 
-  // Turn Left (Scan 14) / Turn Right (Scan 15)
+  // Turn Left (14) / Turn Right (15)
   if (mouseAccumX > THRESHOLD) {
     keyDown(15, 'mouse:turnRight');
     keyUp('mouse:turnLeft', true);
@@ -622,13 +943,11 @@ window.addEventListener('mousemove', e => {
   const dy = e.movementY || e.mozMovementY || e.webkitMovementY || 0;
 
   const cfg = LOOK_SPEED_PRESETS[currentLookSpeed] || LOOK_SPEED_PRESETS['2x'];
-
   const clampedX = Math.max(-250, Math.min(250, dx));
   const clampedY = Math.max(-200, Math.min(200, dy));
 
   mouseAccumX += clampedX * cfg.sens;
   mouseAccumY += clampedY * cfg.sens;
-
   mouseAccumX = Math.max(-cfg.maxCap, Math.min(cfg.maxCap, mouseAccumX));
   mouseAccumY = Math.max(-cfg.maxCap * 0.75, Math.min(cfg.maxCap * 0.75, mouseAccumY));
 }, { passive: true });
@@ -671,79 +990,60 @@ window.addEventListener('contextmenu', e => {
 
 if ($('mouselook')) {
   $('mouselook').onclick = () => {
-    if (isMouseLocked()) {
-      exitMouseLock();
-    } else {
-      requestMouseLock();
-    }
+    if (isMouseLocked()) exitMouseLock();
+    else requestMouseLock();
   };
 }
 
 if ($('canvas')) {
   $('canvas').addEventListener('click', () => {
     if (!running || paused) return;
-    if (!isMouseLocked()) {
+    if (currentGame?.hasMouseLook && !isMouseLocked()) {
       requestMouseLock();
     }
   });
 }
 
-// On-screen clickable buttons with robust multi-touch support
-document.querySelectorAll('[data-scan]').forEach(button => {
-  button.disabled = true;
-  const scan = Number(button.dataset.scan);
-  if (!scan) return;
+function bindPointerButtons(container = document) {
+  container.querySelectorAll('[data-scan]').forEach(button => {
+    if (button.dataset.bound) return;
+    button.dataset.bound = 'true';
+    button.disabled = !running;
+    const scan = Number(button.dataset.scan);
+    if (!scan) return;
 
-  const activePointers = new Set();
+    const activePointers = new Set();
+    const press = (pointerId) => {
+      unlockAudio();
+      activePointers.add(pointerId);
+      keyDown(scan, 'btn:' + scan + ':' + pointerId);
+      button.classList.add('pressed');
+    };
+    const release = (pointerId) => {
+      activePointers.delete(pointerId);
+      keyUp('btn:' + scan + ':' + pointerId);
+      if (activePointers.size === 0) button.classList.remove('pressed');
+    };
 
-  const press = (pointerId) => {
-    unlockAudio();
-    activePointers.add(pointerId);
-    keyDown(scan, 'btn:' + scan + ':' + pointerId);
-    button.classList.add('pressed');
-  };
-
-  const release = (pointerId) => {
-    activePointers.delete(pointerId);
-    keyUp('btn:' + scan + ':' + pointerId);
-    if (activePointers.size === 0) {
-      button.classList.remove('pressed');
-    }
-  };
-
-  button.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    try { button.setPointerCapture(e.pointerId); } catch {}
-    press(e.pointerId);
+    button.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      try { button.setPointerCapture(e.pointerId); } catch {}
+      press(e.pointerId);
+    });
+    button.addEventListener('pointerup', e => { e.preventDefault(); release(e.pointerId); });
+    button.addEventListener('pointercancel', e => { e.preventDefault(); release(e.pointerId); });
+    button.addEventListener('lostpointercapture', () => release(e.pointerId));
+    button.addEventListener('pointerleave', e => {
+      if (!button.hasPointerCapture || !button.hasPointerCapture(e.pointerId)) release(e.pointerId);
+    });
+    button.addEventListener('contextmenu', e => e.preventDefault());
   });
+}
 
-  button.addEventListener('pointerup', e => {
-    e.preventDefault();
-    release(e.pointerId);
-  });
-
-  button.addEventListener('pointercancel', e => {
-    e.preventDefault();
-    release(e.pointerId);
-  });
-
-  button.addEventListener('lostpointercapture', e => {
-    release(e.pointerId);
-  });
-
-  button.addEventListener('pointerleave', e => {
-    if (!button.hasPointerCapture || !button.hasPointerCapture(e.pointerId)) {
-      release(e.pointerId);
-    }
-  });
-
-  button.addEventListener('contextmenu', e => e.preventDefault());
-});
+bindPointerButtons(document);
 
 if ($('pause')) {
-  $('pause').onclick = () => {
-    setPaused(!paused);
-  };
+  $('pause').onclick = () => setPaused(!paused);
 }
 
 if ($('sound')) {
@@ -789,23 +1089,16 @@ if ($('export')) {
 
 // Window focus, sleep/wake, and visibility management
 window.addEventListener('blur', releaseKeys);
-
 window.addEventListener('focus', () => {
   unlockAudio();
   releaseKeys();
-  if (running && paused) {
-    setPaused(false);
-  }
+  if (running && paused) setPaused(false);
 });
-
 window.addEventListener('pageshow', () => {
   unlockAudio();
   releaseKeys();
-  if (running && paused) {
-    setPaused(false);
-  }
+  if (running && paused) setPaused(false);
 });
-
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     releaseKeys();
@@ -813,16 +1106,12 @@ document.addEventListener('visibilitychange', () => {
   } else {
     unlockAudio();
     releaseKeys();
-    if (running && paused) {
-      setPaused(false);
-    }
+    if (running && paused) setPaused(false);
     $('canvas')?.focus({preventScroll:true});
   }
 });
-
 window.addEventListener('pagehide', () => { releaseKeys(); void persist(); });
 
-// Sleep & system wake watchdog: detect time skips caused by macOS laptop sleep
 let lastHeartbeat = performance.now();
 setInterval(() => {
   const now = performance.now();
@@ -832,9 +1121,7 @@ setInterval(() => {
     log('System wake detected (sleep gap: ' + Math.round(delta / 1000) + 's)');
     unlockAudio();
     releaseKeys();
-    if (running) {
-      setPaused(false);
-    }
+    if (running) setPaused(false);
   }
 }, 1000);
 
@@ -842,5 +1129,4 @@ if ($('diagnose')) {
   $('diagnose').onclick = () => { if (mod) call('wasm_debug_dump'); };
 }
 
-// Initialize on DOM load
 window.addEventListener('DOMContentLoaded', initDisplayOptions);

@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Shadowkey">
+  <meta name="apple-mobile-web-app-title" content="N-Gage Arcade">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#0d1017">
   <link rel="apple-touch-icon" href="cover.jpg">
-  <meta name="description" content="The Elder Scrolls Travels: Shadowkey for Nokia N-Gage. Play in your web browser or on mobile with touch controls and local save support.">
-  <title>The Elder Scrolls Travels: Shadowkey</title>
+  <meta name="description" content="Nokia N-Gage Web Arcade: 51 games including Mile High Pinball, Shadowkey, Ashen, Tomb Raider, SonicN, Tony Hawk and more. Play in your browser with dynamic controls, 3D mouse look, and save support.">
+  <title>Nokia N-Gage Web Arcade</title>
   <!-- Configure coi-serviceworker to use require-corp for Safari/WebKit & Chromium compatibility -->
   <script>
     window.coi = {
@@ -26,33 +26,39 @@
     }
   </script>
   <script src="coi-serviceworker.js"></script>
-  <link rel="stylesheet" href="player.css?v=13">
-  <script src="player.js?v=13" defer></script>
+  <link rel="stylesheet" href="player.css?v=14">
+  <script src="games-data.js?v=1"></script>
+  <script src="player.js?v=14" defer></script>
 </head>
 <body>
   <header>
-    <a class="brand" href="https://github.com/analogbits/shadowkey">
-      analogbits <span>/ shadowkey</span>
+    <a class="brand" href="https://github.com/analogbits/ngage">
+      analogbits <span>/ ngage</span>
     </a>
-    <nav aria-label="Main navigation">
-      <a href="https://github.com/analogbits/shadowkey" target="_blank" rel="noopener">GitHub Repo</a>
-    </nav>
+    <div class="header-right">
+      <button class="header-library-btn" id="header-library-btn" title="Open Game Library (51 Games)">
+        🎮 51 Games Library
+      </button>
+      <nav aria-label="Main navigation">
+        <a href="https://github.com/analogbits/ngage" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
   </header>
 
   <main>
     <div class="header-section">
-      <p class="eyebrow">The Elder Scrolls Travels · Nokia N-Gage · 2004</p>
-      <h1>Shadowkey</h1>
+      <p class="eyebrow" id="game-eyebrow">Bethesda / Vir2L · RPG / FPS · 2004</p>
+      <h1 id="game-title">The Elder Scrolls Travels: Shadowkey</h1>
     </div>
 
     <div class="main-grid">
       <!-- Left Column: Handheld Player & Controls Deck -->
-      <section class="player-card" aria-label="Shadowkey Player">
+      <section class="player-card" aria-label="N-Gage Player">
         
         <!-- Screen Stage -->
         <div class="screen-stage" id="stage">
           <div class="canvas-wrapper">
-            <canvas id="canvas" class="scale-3x filter-sharp" width="176" height="208" tabindex="0" aria-label="Shadowkey Display"></canvas>
+            <canvas id="canvas" class="scale-3x filter-sharp" width="176" height="208" tabindex="0" aria-label="N-Gage Display"></canvas>
             <div class="crt-scanlines" id="crt-overlay" hidden></div>
             <div class="mouse-crosshair" id="mouse-crosshair" hidden></div>
             <div class="mouselook-badge" id="mouselook-badge" hidden>
@@ -70,7 +76,7 @@
           <div class="overlay" id="overlay">
             <div class="overlay-box">
               <h2 id="overlay-title">The Elder Scrolls Travels: Shadowkey</h2>
-              <p id="overlay-text">WebAssembly emulation running directly in your browser with persistent local saves. First boot takes ~15 seconds to prepare game files.</p>
+              <p id="overlay-text">WebAssembly emulation running directly in your browser with persistent local saves. First boot prepares N-Gage firmware and game data.</p>
               <progress id="progress" max="100" value="0" hidden></progress>
               <button id="start" class="start-btn">Start Game</button>
             </div>
@@ -79,6 +85,10 @@
 
         <!-- Display & Emulator Toolbar -->
         <div class="toolbar">
+          <button id="library-btn" class="tool-btn library-quick-trigger" title="Browse 51 N-Gage Games">
+            🎮 Library <span class="pill-count">51</span>
+          </button>
+
           <div class="tool-group">
             <span class="tool-label">Scale</span>
             <button data-scale="2x" title="2x scale (352×416)">2x</button>
@@ -108,8 +118,8 @@
           <span id="status" class="status-text" role="status">Ready</span>
         </div>
 
-        <!-- Quick Utility Bar for mobile and desktop -->
-        <div class="quick-bar" aria-label="Game Quick Bar">
+        <!-- Quick Utility Bar for mobile and desktop (dynamically updated per game) -->
+        <div class="quick-bar" id="quick-bar" aria-label="Game Quick Bar">
           <button data-scan="164" class="quick-btn" title="System Menu (Esc / Q / F1)">📜 Menu</button>
           <button data-scan="127" class="quick-btn" title="Inventory & Character Stats (Tab / C / #)">🎒 Inv</button>
           <button data-scan="57" class="quick-btn" title="Map & Journal (M / 9)">🗺️ Map</button>
@@ -146,13 +156,13 @@
 
               <!-- Main Combat & Interaction Action Row -->
               <div class="action-row primary-actions">
-                <button data-scan="53" class="big-action-btn btn-attack" title="Attack / Swing Weapon (Space / Left Click / 5)">
+                <button data-scan="53" class="big-action-btn btn-attack" title="Attack / Primary (Space / Left Click / 5)">
                   ⚔️ Atk
                 </button>
-                <button data-scan="51" class="big-action-btn btn-interact" title="Interact / Talk / Loot / Open (E / Enter / 3)">
+                <button data-scan="51" class="big-action-btn btn-interact" title="Interact / Use / Confirm (E / Enter / 3)">
                   ✋ Use
                 </button>
-                <button data-scan="55" class="big-action-btn btn-magic" title="Cast Spell (Right Click / F / 7)">
+                <button data-scan="55" class="big-action-btn btn-magic" title="Spell / Alt Action (Right Click / F / 7)">
                   ✨ Spell
                 </button>
               </div>
@@ -174,7 +184,7 @@
               <button data-scan="51"><span class="num-val">3</span><span class="num-tag">Use</span></button>
               
               <button data-scan="52"><span class="num-val">4</span><span class="num-tag">Strafe L</span></button>
-              <button data-scan="53" class="active"><span class="num-val">5</span><span class="num-tag">Attack</span></button>
+              <button data-scan="53" class="active"><span class="num-val">5</span><span class="num-tag">Action</span></button>
               <button data-scan="54"><span class="num-val">6</span><span class="num-tag">Strafe R</span></button>
               
               <button data-scan="55"><span class="num-val">7</span><span class="num-tag">Spell</span></button>
@@ -194,73 +204,18 @@
       <!-- Right Column: Clean MacBook Keyboard Guide, Saves & Info -->
       <aside class="sidebar">
         
-        <!-- MacBook Keyboard Shortcuts Table -->
+        <!-- MacBook Keyboard Shortcuts Table (Dynamic per game) -->
         <div class="card">
           <h2> Mac & PC Controls</h2>
           <table class="key-table">
-            <tbody>
-              <tr>
-                <td>3D Mouse Look</td>
-                <td><kbd>Mouse Move</kbd> <span style="font-size:10px;color:var(--gold);">(Look 360° · Esc to free)</span></td>
-              </tr>
-              <tr>
-                <td>Attack / Swing Weapon</td>
-                <td><kbd>Left Click</kbd> or <kbd>space</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span></td>
-              </tr>
-              <tr>
-                <td>Interact / Talk / Loot</td>
-                <td><kbd>E</kbd> or <kbd>return ↵</kbd> <span style="font-size:10px;color:#68d391;">(Key 3)</span></td>
-              </tr>
-              <tr>
-                <td>Cast Spell / Quick Potion</td>
-                <td><kbd>Right Click</kbd> or <kbd>F</kbd> <span style="font-size:10px;color:#caaeff;">(Key 7)</span></td>
-              </tr>
-              <tr>
-                <td>Walk Forward / Back</td>
-                <td><kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd></td>
-              </tr>
-              <tr>
-                <td>Strafe Left / Right</td>
-                <td><kbd>A</kbd> <kbd>D</kbd> <span style="font-size:10px;color:#8c97ad;">(Side Step · 4 / 6)</span></td>
-              </tr>
-              <tr>
-                <td>Turn Left / Right</td>
-                <td><kbd>←</kbd> <kbd>→</kbd> or <kbd>J</kbd> / <kbd>L</kbd> <span style="font-size:10px;color:#8c97ad;">(or Mouse)</span></td>
-              </tr>
-              <tr>
-                <td>Look Up / Down</td>
-                <td><kbd>I</kbd> / <kbd>K</kbd> <span style="font-size:10px;color:#8c97ad;">(or Mouse · 2 / 8)</span></td>
-              </tr>
-              <tr>
-                <td>Free Mouse / Menu</td>
-                <td><kbd>esc</kbd> <span style="font-size:10px;color:#8c97ad;">(or Q · Left Softkey)</span></td>
-              </tr>
-              <tr>
-                <td>Character / Inventory</td>
-                <td><kbd>tab ⇥</kbd> or <kbd>C</kbd> <span style="font-size:10px;color:#8c97ad;">(Key #)</span></td>
-              </tr>
-              <tr>
-                <td>Map & Journal</td>
-                <td><kbd>M</kbd> <span style="font-size:10px;color:#8c97ad;">(Key 9)</span></td>
-              </tr>
-              <tr>
-                <td>Swap Weapon / Spell</td>
-                <td><kbd>R</kbd> <span style="font-size:10px;color:#8c97ad;">(Key 0)</span></td>
-              </tr>
-              <tr>
-                <td>Cycle Consumable</td>
-                <td><kbd>T</kbd> <span style="font-size:10px;color:#8c97ad;">(Key *)</span></td>
-              </tr>
-              <tr>
-                <td>Jump</td>
-                <td><kbd>Z</kbd> <span style="font-size:10px;color:#8c97ad;">(Key 1)</span></td>
-              </tr>
+            <tbody id="key-table-body">
+              <!-- Populated dynamically by updateControlsTable() in player.js -->
             </tbody>
           </table>
         </div>
 
-        <!-- Cheat Menu Guide -->
-        <div class="card" style="border-left: 3px solid var(--gold);">
+        <!-- Developer Cheat Menu (Visible for Shadowkey) -->
+        <div class="card" id="cheat-menu-card" style="border-left: 3px solid var(--gold);">
           <h2 style="color:var(--gold);">⚡ Developer Cheat Menu</h2>
           <p style="font-size:12px;margin:0 0 8px 0;line-height:1.4;">
             Press <kbd>esc</kbd> (or <kbd>Q</kbd>) to open the in-game menu during gameplay and select <strong>Cheat Menu</strong>:
@@ -278,7 +233,7 @@
         <!-- Save Management -->
         <div class="card save-tools-block">
           <h2>💾 Save Data</h2>
-          <p>Progress is saved to your browser's IndexedDB when you choose <em>Save Game</em> in the in-game menu. Export a backup before clearing Safari/Chrome data.</p>
+          <p>Progress is saved to your browser's IndexedDB when you save in-game. Each game keeps its own isolated save file. Export backups anytime.</p>
           <div class="save-btns">
             <button id="export" disabled>Export Backup</button>
             <label class="file-btn">
@@ -293,12 +248,14 @@
         <div class="card">
           <h2>ℹ️ Information</h2>
           <div class="cover-row">
-            <img src="cover.jpg" alt="Shadowkey Cover Art" width="80" height="115">
+            <img src="cover.jpg" id="info-cover" alt="Game Cover Art" width="80" height="115">
             <div class="meta-text">
+              <p><strong>Game:</strong> <span id="info-title">The Elder Scrolls Travels: Shadowkey</span></p>
               <p><strong>Platform:</strong> Nokia N-Gage</p>
-              <p><strong>Developer:</strong> Vir2L / SilverBack</p>
-              <p><strong>Publisher:</strong> Bethesda</p>
-              <p><strong>Year:</strong> 2004</p>
+              <p><strong>Developer:</strong> <span id="info-developer">Bethesda / Vir2L</span></p>
+              <p><strong>Genre:</strong> <span id="info-genre">RPG / FPS</span></p>
+              <p><strong>Year:</strong> <span id="info-year">2004</span></p>
+              <p><strong>3D Engine:</strong> <span id="info-3d">Yes (Full 3D)</span></p>
             </div>
           </div>
         </div>
@@ -313,9 +270,42 @@
     </div>
 
     <footer>
-      <span>THE ELDER SCROLLS TRAVELS: SHADOWKEY</span>
-      <span>Emulation powered by <a href="https://github.com/zixing131/EKA2L1-WEB" target="_blank" rel="noopener">EKA2L1-WEB</a> · Hosted on <a href="https://github.com/analogbits/shadowkey" target="_blank" rel="noopener">GitHub Pages</a></span>
+      <span>NOKIA N-GAGE WEB ARCADE · 51 GAMES</span>
+      <span>Emulation powered by <a href="https://github.com/zixing131/EKA2L1-WEB" target="_blank" rel="noopener">EKA2L1-WEB</a> · Hosted on <a href="https://github.com/analogbits/ngage" target="_blank" rel="noopener">GitHub Pages</a></span>
     </footer>
   </main>
+
+  <!-- Game Library Modal Dialog -->
+  <div class="library-modal" id="library-modal" hidden>
+    <div class="library-backdrop" id="library-backdrop"></div>
+    <div class="library-dialog">
+      <div class="library-header">
+        <div class="library-title-group">
+          <h2>🎮 Nokia N-Gage Game Library</h2>
+          <span class="library-count" id="library-count">51 Games</span>
+        </div>
+        <button class="library-close-btn" id="library-close" aria-label="Close Library">✕</button>
+      </div>
+
+      <div class="library-toolbar">
+        <input type="text" id="library-search" class="library-search" placeholder="Search 51 games (e.g. Pinball, Sonic, Ashen, Tony Hawk, 3D)..." />
+        <div class="library-genres" id="library-genres">
+          <button class="genre-pill active" data-genre="all">All (51)</button>
+          <button class="genre-pill" data-genre="pinball">Pinball</button>
+          <button class="genre-pill" data-genre="3d">3D Games</button>
+          <button class="genre-pill" data-genre="fps">FPS</button>
+          <button class="genre-pill" data-genre="racing">Racing</button>
+          <button class="genre-pill" data-genre="platformer">Platformers</button>
+          <button class="genre-pill" data-genre="action">Action & Fighter</button>
+          <button class="genre-pill" data-genre="sports">Sports</button>
+          <button class="genre-pill" data-genre="rpg">RPG & Strategy</button>
+        </div>
+      </div>
+
+      <div class="library-grid" id="library-grid">
+        <!-- Generated dynamically by initLibrary() in player.js -->
+      </div>
+    </div>
+  </div>
 </body>
 </html>
