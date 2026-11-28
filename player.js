@@ -1091,6 +1091,9 @@ async function persist() {
 }
 
 function loadScript() {
+  if (typeof createEKA2L1Module === 'function' || typeof window.createEKA2L1Module === 'function') {
+    return Promise.resolve();
+  }
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
     script.src = 'eka2l1.js?v=13';
@@ -1109,6 +1112,11 @@ function extract(bytes, isSystem = false) {
     const start = p + 30 + n + extra, end = start + size;
     if (view.getUint16(p + 8, true) !== 0 || end > bytes.length || !name || name.split('/').some(x => x === '..') || name.startsWith('/') || name.includes('\\')) throw new Error('Invalid game package.');
     const path = '/eka2l1/' + name;
+    if (name.endsWith('/')) {
+      mod.FS.mkdirTree(path);
+      p = end; count++;
+      continue;
+    }
     if (!(name.startsWith('drives/c/') && mod.FS.analyzePath(path).exists)) {
       mod.FS.mkdirTree(path.slice(0, path.lastIndexOf('/')));
       mod.FS.writeFile(path, bytes.subarray(start, end));
@@ -1522,16 +1530,18 @@ async function boot() {
   await loadScript();
 
   if (window.ek_webaudio_init) window.ek_webaudio_init();
+  if (window.__ekAudio?.ensureCtx) window.__ekAudio.ensureCtx();
 
-  mod = await window.EKA2L1({
+  const factory = window.createEKA2L1Module || (typeof createEKA2L1Module !== 'undefined' ? createEKA2L1Module : null) || window.EKA2L1;
+  if (typeof factory !== 'function') throw new Error('The emulator module failed to initialize. Reload to retry.');
+
+  mod = await factory({
     canvas: $('canvas'),
-    arguments: [],
+    noInitialRun: true,
+    locateFile: name => name,
     print: log,
     printErr: log,
-    locateFile: file => file,
-    preRun: [() => {
-      progress(15, 'Preparing file systems…');
-    }]
+    onAbort: why => fail(new Error(String(why)))
   });
 
   if (mod.initAudio) mod.initAudio();
