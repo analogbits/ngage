@@ -1097,7 +1097,7 @@ function loadScript() {
   }
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = 'eka2l1.js?v=21';
+    script.src = 'eka2l1.js?v=22';
     script.onload = () => {
       setTimeout(resolve, 20);
     };
@@ -1270,6 +1270,10 @@ function applyGameProfile(game) {
   if ($('cheat-menu-card')) $('cheat-menu-card').hidden = (game.id !== 'shadowkey');
   if ($('pinball-guide-card')) $('pinball-guide-card').hidden = (cType !== 'pinball');
   if ($('racing-guide-card')) $('racing-guide-card').hidden = (cType !== 'racing');
+  if ($('stealth-guide-card')) $('stealth-guide-card').hidden = (cType !== 'stealth');
+  if ($('fighter-guide-card')) $('fighter-guide-card').hidden = (cType !== 'fighter');
+  if ($('sports-guide-card')) $('sports-guide-card').hidden = (cType !== 'sports');
+  if ($('tactics-guide-card')) $('tactics-guide-card').hidden = (cType !== 'tactics' && cType !== 'board');
   if ($('mouselook-guide-card')) $('mouselook-guide-card').hidden = !game.hasMouseLook;
 
   updateControlsTable(game);
@@ -1289,44 +1293,63 @@ function updateControlsTable(game) {
 
   const cType = game.controls?.type || 'fps';
   if (cType === 'pinball') {
-    rows.push(['Left Flipper', '<kbd>A</kbd> or <kbd>←</kbd> or <kbd>Left Shift</kbd>']);
-    rows.push(['Right Flipper', '<kbd>D</kbd> or <kbd>→</kbd> or <kbd>Right Shift</kbd>']);
-    rows.push(['Plunger / Launch', '<kbd>space</kbd> or <kbd>↓</kbd> or <kbd>S</kbd>']);
-    rows.push(['Nudge Table', '<kbd>W</kbd> or <kbd>↑</kbd>']);
+    rows.push(['Left Flipper', '<kbd>A</kbd> or <kbd>←</kbd> or <kbd>Left Shift</kbd> <span style="font-size:10px;color:var(--gold);">(Key 4)</span>']);
+    rows.push(['Right Flipper', '<kbd>D</kbd> or <kbd>→</kbd> or <kbd>Right Shift</kbd> <span style="font-size:10px;color:var(--gold);">(Key 6)</span>']);
+    rows.push(['Plunger / Launch', '<kbd>space</kbd> or <kbd>↓</kbd> or <kbd>S</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>']);
+    rows.push(['Nudge Table', '<kbd>W</kbd> or <kbd>↑</kbd> <span style="font-size:10px;color:#8c97ad;">(Key 2)</span>']);
     rows.push(['Start / Confirm', '<kbd>return ↵</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5 / OK)</span>']);
     rows.push(['Menu / Pause', '<kbd>esc</kbd> or <kbd>Q</kbd> <span style="font-size:10px;color:#8c97ad;">(Left Softkey)</span>']);
   } else if (cType === 'racing') {
     rows.push(['Accelerate / Gas', '<kbd>W</kbd> or <kbd>↑</kbd> or <kbd>Key 5</kbd>']);
     rows.push(['Brake / Reverse', '<kbd>S</kbd> or <kbd>↓</kbd> or <kbd>Key 7</kbd>']);
     rows.push(['Steer Left / Right', '<kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd>']);
-    rows.push(['Nitro / Handbrake / Weapon', '<kbd>space</kbd> or <kbd>Key 0</kbd>']);
-    rows.push(['Gear Shift / Drift', '<kbd>shift</kbd> or <kbd>Key 1</kbd>']);
+    rows.push(['Nitro Boost', '<kbd>space</kbd> or <kbd>Key 0</kbd>']);
+    rows.push(['Handbrake / Drift', '<kbd>shift</kbd> or <kbd>Key 4</kbd>']);
+    rows.push(['Change Camera', '<kbd>C</kbd> or <kbd>Key 1</kbd>']);
     rows.push(['Pause / Menu', '<kbd>esc</kbd> or <kbd>return ↵</kbd>']);
+  } else if (cType === 'stealth') {
+    rows.push(['Sneak & Move', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd>']);
+    rows.push(['Fire / Sticky Shocker', '<kbd>space</kbd> or <kbd>Key 5</kbd>']);
+    rows.push(['Interact / Hack / Open', '<kbd>E</kbd> or <kbd>return ↵</kbd> <span style="font-size:10px;color:#68d391;">(Key 3)</span>']);
+    rows.push(['Jump / Wall Climb', '<kbd>F</kbd> or <kbd>Key 7</kbd>']);
+    rows.push(['Crouch / Stealth Mode', '<kbd>C</kbd> or <kbd>Key 0</kbd>']);
+    rows.push(['Night Vision / Thermal', '<kbd>1</kbd> / <kbd>2</kbd> (Key 1 / Key 2)']);
+    rows.push(['Weapons & Gadgets', '<kbd>tab ⇥</kbd> or <kbd>Key 9</kbd>']);
+    rows.push(['Pause / Menu', '<kbd>esc</kbd> or <kbd>Q</kbd>']);
   } else if (cType === 'tank3d') {
     rows.push(['Walk / Drive', '<kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd>']);
     rows.push(['Rotate Left / Right', '<kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd>']);
     rows.push(['Action / Shoot', '<kbd>space</kbd> or <kbd>Key 5</kbd>']);
-    rows.push(['Jump / Special', '<kbd>E</kbd> or <kbd>Key 7</kbd>']);
-    rows.push(['Weapons / Items', '<kbd>Q</kbd> or <kbd>Key 1</kbd>']);
+    rows.push(['Jump / Climb', '<kbd>E</kbd> or <kbd>Key 7</kbd>']);
+    rows.push(['Draw / Holster Weapons', '<kbd>Q</kbd> or <kbd>Key 1</kbd>']);
     rows.push(['Roll / 180° Turn', '<kbd>C</kbd> or <kbd>Key 0</kbd>']);
-  } else if (cType === 'sports') {
-    rows.push(['Steer / Move', '<kbd>Arrow Keys</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>']);
-    rows.push(['Ollie / Jump / Action', '<kbd>space</kbd> or <kbd>Key 5</kbd>']);
-    rows.push(['Flip Tricks / Strike', '<kbd>J</kbd> or <kbd>Key 7</kbd>']);
-    rows.push(['Grab Tricks / Grapple', '<kbd>L</kbd> or <kbd>Key 9</kbd>']);
-    rows.push(['Grind / Special', '<kbd>K</kbd> or <kbd>Key 1</kbd>']);
   } else if (cType === 'fighter') {
     rows.push(['Movement & Jump', '<kbd>Arrow Keys</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>']);
-    rows.push(['Punch / Light Attack', '<kbd>J</kbd> or <kbd>Key 5</kbd>']);
-    rows.push(['Kick / Heavy Attack', '<kbd>K</kbd> or <kbd>Key 7</kbd>']);
-    rows.push(['Block / Special', '<kbd>space</kbd> or <kbd>L</kbd> / <kbd>Key 1</kbd>']);
-  } else if (cType === 'arcade' || cType === 'puzzle') {
-    rows.push(['Move / D-Pad', '<kbd>Arrow Keys</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>']);
-    rows.push(['Action / Jump / Rotate', '<kbd>space</kbd> or <kbd>Key 5</kbd> or <kbd>Z</kbd>']);
-    rows.push(['Secondary / Special', '<kbd>return ↵</kbd> or <kbd>Key 7</kbd> or <kbd>X</kbd>']);
+    rows.push(['Light Punch (LP)', '<kbd>J</kbd> or <kbd>Key 4</kbd>']);
+    rows.push(['Heavy Punch (HP)', '<kbd>K</kbd> or <kbd>Key 5</kbd>']);
+    rows.push(['Light Kick (LK)', '<kbd>U</kbd> or <kbd>Key 7</kbd>']);
+    rows.push(['Heavy Kick (HK)', '<kbd>I</kbd> or <kbd>Key 8</kbd>']);
+    rows.push(['Guard / Evade / Special', '<kbd>space</kbd> or <kbd>Key 0</kbd>']);
+  } else if (cType === 'sports') {
+    rows.push(['Steer / Skate / Move', '<kbd>Arrow Keys</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>']);
+    rows.push(['Ollie / Jump / Kick', '<kbd>space</kbd> or <kbd>Key 5</kbd>']);
+    rows.push(['Flip Trick / Pass / Lob', '<kbd>J</kbd> or <kbd>Key 7</kbd>']);
+    rows.push(['Grab Trick / Slide / Shoot', '<kbd>L</kbd> or <kbd>Key 9</kbd>']);
+    rows.push(['Grind / Sprint / Special', '<kbd>K</kbd> or <kbd>Key 1</kbd>']);
+  } else if (cType === 'tactics' || cType === 'board') {
+    rows.push(['Move Cursor / Target', '<kbd>Arrow Keys</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>']);
+    rows.push(['Select / Confirm / Attack', '<kbd>return ↵</kbd> or <kbd>space</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>']);
+    rows.push(['Cancel / Action Menu', '<kbd>esc</kbd> or <kbd>Q</kbd> <span style="font-size:10px;color:#caaeff;">(Key 7)</span>']);
+    rows.push(['Next Unit / Character', '<kbd>tab ⇥</kbd> or <kbd>Key 1</kbd>']);
+    rows.push(['Strategic Map / Overview', '<kbd>M</kbd> or <kbd>Key 9</kbd>']);
+  } else if (cType === 'arcade' || cType === 'puzzle' || cType === 'tilt') {
+    rows.push(['Move / Steer / Tilt', '<kbd>Arrow Keys</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>']);
+    rows.push(['Jump / Action / Drop', '<kbd>space</kbd> or <kbd>Z</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>']);
+    rows.push(['Spin Dash / Rotate / Special', '<kbd>return ↵</kbd> or <kbd>X</kbd> <span style="font-size:10px;color:#caaeff;">(Key 7)</span>']);
+    rows.push(['Detonate / Item', '<kbd>E</kbd> or <kbd>C</kbd> <span style="font-size:10px;color:#68d391;">(Key 3)</span>']);
   } else {
     rows.push(['Attack / Primary Fire', '<kbd>Left Click</kbd> or <kbd>space</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>']);
-    rows.push(['Interact / Use', '<kbd>E</kbd> or <kbd>return ↵</kbd> <span style="font-size:10px;color:#68d391;">(Key 3)</span>']);
+    rows.push(['Interact / Use / Open', '<kbd>E</kbd> or <kbd>return ↵</kbd> <span style="font-size:10px;color:#68d391;">(Key 3)</span>']);
     rows.push(['Magic / Alt Fire / Reload', '<kbd>Right Click</kbd> or <kbd>F</kbd> <span style="font-size:10px;color:#caaeff;">(Key 7)</span>']);
     rows.push(['Walk Forward / Back', '<kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd>']);
     rows.push(['Strafe Left / Right', '<kbd>A</kbd> <kbd>D</kbd> <span style="font-size:10px;color:#8c97ad;">(4 / 6)</span>']);
@@ -1623,14 +1646,15 @@ function initLibrary() {
 
   function renderGrid() {
     const filtered = CATALOG.filter(g => {
+      const gl = (g.genre + ' ' + (g.controls?.type || '')).toLowerCase();
       if (activeGenre === '3d' && !g.is3D) return false;
-      if (activeGenre === 'fps' && !g.genre.toLowerCase().includes('fps')) return false;
-      if (activeGenre === 'pinball' && !g.genre.toLowerCase().includes('pinball')) return false;
-      if (activeGenre === 'racing' && !g.genre.toLowerCase().includes('racing')) return false;
-      if (activeGenre === 'platformer' && !g.genre.toLowerCase().includes('platformer')) return false;
-      if (activeGenre === 'sports' && !g.genre.toLowerCase().includes('sports')) return false;
-      if (activeGenre === 'rpg' && !g.genre.toLowerCase().includes('rpg') && !g.genre.toLowerCase().includes('strategy')) return false;
-      if (activeGenre === 'action' && !g.genre.toLowerCase().includes('action') && !g.genre.toLowerCase().includes('fighting')) return false;
+      if (activeGenre === 'pinball' && !gl.includes('pinball')) return false;
+      if (activeGenre === 'fps' && !gl.includes('fps') && !gl.includes('shooter') && !gl.includes('stealth')) return false;
+      if (activeGenre === 'racing' && !gl.includes('racing') && !gl.includes('rally') && !gl.includes('kart')) return false;
+      if (activeGenre === 'platformer' && !gl.includes('platformer') && !gl.includes('arcade') && !gl.includes('puzzle') && !gl.includes('tilt')) return false;
+      if (activeGenre === 'sports' && !gl.includes('sports') && !gl.includes('skate') && !gl.includes('tennis') && !gl.includes('football') && !gl.includes('wwe')) return false;
+      if (activeGenre === 'rpg' && !gl.includes('rpg') && !gl.includes('strategy') && !gl.includes('tactics') && !gl.includes('board')) return false;
+      if (activeGenre === 'action' && !gl.includes('action') && !gl.includes('fighter') && !gl.includes('tank3d') && !gl.includes('stealth')) return false;
 
       if (searchTerm) {
         const hay = (g.title + ' ' + g.genre + ' ' + (g.developer || '') + ' ' + (g.year || '')).toLowerCase();
@@ -1918,10 +1942,10 @@ function getScanCodeForKeyEvent(e) {
   if (k === 'F2') return 165;                   // Right softkey
 
   if (cType === 'pinball') {
-    if (k === 'a' || k === 'A' || k === 'ArrowLeft' || e.code === 'ShiftLeft') return 14;
-    if (k === 'd' || k === 'D' || k === 'ArrowRight' || e.code === 'ShiftRight') return 15;
-    if (k === ' ' || k === 'ArrowDown' || k === 's' || k === 'S') return 17;
-    if (k === 'w' || k === 'W' || k === 'ArrowUp') return 16;
+    if (k === 'a' || k === 'A' || k === 'ArrowLeft' || e.code === 'ShiftLeft' || k === 'z' || k === 'Z') return 52; // Key 4 (Left Flipper)
+    if (k === 'd' || k === 'D' || k === 'ArrowRight' || e.code === 'ShiftRight' || k === '/' || k === 'x' || k === 'X') return 54; // Key 6 (Right Flipper)
+    if (k === ' ' || k === 'ArrowDown' || k === 's' || k === 'S') return 53; // Key 5 (Launch Ball / Plunger)
+    if (k === 'w' || k === 'W' || k === 'ArrowUp') return 50; // Key 2 (Nudge Table)
     if (k === 'Enter') return 167;
     if (k === 'q' || k === 'Q') return 164;
     return null;
@@ -1933,7 +1957,36 @@ function getScanCodeForKeyEvent(e) {
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') return 14;
     if (k === 'ArrowRight' || k === 'd' || k === 'D') return 15;
     if (k === ' ') return 48; // Nitro / Boost (Key 0)
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || k === 'Shift') return 49; // Drift (Key 1)
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || k === 'Shift') return 52; // Handbrake (Key 4)
+    if (k === 'c' || k === 'C') return 49; // Camera (Key 1)
+    if (k === 'Enter') return 167;
+    return null;
+  }
+
+  if (cType === 'stealth') {
+    if (k === 'ArrowUp' || k === 'w' || k === 'W') return 16;
+    if (k === 'ArrowDown' || k === 's' || k === 'S') return 17;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') return 14;
+    if (k === 'ArrowRight' || k === 'd' || k === 'D') return 15;
+    if (k === ' ') return 53; // Fire / Attack (Key 5)
+    if (k === 'e' || k === 'E' || k === 'Enter') return 51; // Use / Interact (Key 3)
+    if (k === 'f' || k === 'F') return 55; // Jump / Climb (Key 7)
+    if (k === 'c' || k === 'C') return 48; // Crouch / Sneak (Key 0)
+    if (k === 'Tab') return 57; // Gadgets / Items (Key 9)
+    if (k === 'q' || k === 'Q') return 164;
+    return null;
+  }
+
+  if (cType === 'fighter') {
+    if (k === 'ArrowUp' || k === 'w' || k === 'W') return 16;
+    if (k === 'ArrowDown' || k === 's' || k === 'S') return 17;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') return 14;
+    if (k === 'ArrowRight' || k === 'd' || k === 'D') return 15;
+    if (k === 'j' || k === 'J') return 52; // Light Punch (Key 4)
+    if (k === 'k' || k === 'K') return 53; // Heavy Punch (Key 5)
+    if (k === 'u' || k === 'U') return 55; // Kick (Key 7)
+    if (k === 'i' || k === 'I') return 56; // Heavy Kick (Key 8)
+    if (k === ' ' || e.code === 'ShiftLeft') return 48; // Guard / Evade (Key 0)
     if (k === 'Enter') return 167;
     return null;
   }
@@ -1943,7 +1996,7 @@ function getScanCodeForKeyEvent(e) {
     if (k === 'ArrowDown' || k === 's' || k === 'S') return 17;
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') return 14;
     if (k === 'ArrowRight' || k === 'd' || k === 'D') return 15;
-    if (k === ' ') return 53; // Ollie (Key 5)
+    if (k === ' ') return 53; // Ollie / Jump (Key 5)
     if (k === 'j' || k === 'J') return 55; // Flip (Key 7)
     if (k === 'l' || k === 'L') return 57; // Grab (Key 9)
     if (k === 'k' || k === 'K') return 49; // Grind (Key 1)
@@ -1952,13 +2005,26 @@ function getScanCodeForKeyEvent(e) {
     return null;
   }
 
-  if (cType === 'arcade' || cType === 'puzzle') {
+  if (cType === 'tactics' || cType === 'board') {
     if (k === 'ArrowUp' || k === 'w' || k === 'W') return 16;
     if (k === 'ArrowDown' || k === 's' || k === 'S') return 17;
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') return 14;
     if (k === 'ArrowRight' || k === 'd' || k === 'D') return 15;
-    if (k === ' ' || k === 'z' || k === 'Z') return 53; // Jump / Action
-    if (k === 'Enter' || k === 'x' || k === 'X') return 55; // Spin Dash / Special
+    if (k === ' ' || k === 'Enter') return 53; // Select / Confirm (Key 5)
+    if (k === 'q' || k === 'Q') return 55; // Cancel (Key 7)
+    if (k === 'Tab') return 49; // Next Unit (Key 1)
+    if (k === 'm' || k === 'M') return 57; // Map (Key 9)
+    return null;
+  }
+
+  if (cType === 'arcade' || cType === 'puzzle' || cType === 'tilt') {
+    if (k === 'ArrowUp' || k === 'w' || k === 'W') return 16;
+    if (k === 'ArrowDown' || k === 's' || k === 'S') return 17;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') return 14;
+    if (k === 'ArrowRight' || k === 'd' || k === 'D') return 15;
+    if (k === ' ' || k === 'z' || k === 'Z') return 53; // Jump / Action (Key 5)
+    if (k === 'Enter' || k === 'x' || k === 'X') return 55; // Spin Dash / Special (Key 7)
+    if (k === 'e' || k === 'E' || k === 'c' || k === 'C') return 51; // Action 2 (Key 3)
     return null;
   }
 
