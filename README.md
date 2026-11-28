@@ -1,6 +1,6 @@
 # Nokia N-Gage Web Arcade 🎮
 
-Play **51 classic Nokia N-Gage games** directly in modern web browsers on Mac, PC, and mobile (iOS & Android) via WebAssembly emulation. Featuring authentic 3D graphics, frame-rate independent 3D mouse look, dynamic game-specific controls, zero-latency WebAudio, and persistent local saves.
+Play **51 classic Nokia N-Gage games** directly in modern web browsers on Mac, PC, and mobile (iOS & Android) via WebAssembly emulation. Featuring **authentic retail Nokia N-Gage box art for all 51 titles**, isolated per-game containers, frame-rate independent 3D mouse look, dynamic genre-tailored controls, WebAudio playback, and persistent per-game local saves.
 
 **Live Arcade Portal:** **[https://analogbits.github.io/ngage/](https://analogbits.github.io/ngage/)**
 

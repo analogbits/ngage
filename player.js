@@ -1066,6 +1066,7 @@ function fail(error) {
   if ($('progress')) $('progress').hidden = true;
   if ($('start')) {
     $('start').hidden = false;
+    $('start').disabled = false;
     $('start').textContent = 'Reload and retry';
     $('start').onclick = () => location.reload();
   }
@@ -1076,8 +1077,21 @@ function call(name, ret = null, types = [], args = []) { return mod.ccall(name, 
 
 function sync(populate = false) {
   if (syncing) return syncing;
-  syncing = new Promise((resolve, reject) => mod.FS.syncfs(populate, e => e ? reject(e) : resolve()));
-  return syncing.finally(() => { syncing = null; });
+  const op = new Promise((resolve, reject) => {
+    try {
+      mod.FS.syncfs(populate, e => e ? reject(e) : resolve());
+    } catch (err) {
+      reject(err);
+    }
+  });
+  const guarded = populate
+    ? Promise.race([
+        op.catch(err => { log('IDBFS populate warning: ' + err); }),
+        new Promise(resolve => setTimeout(() => { log('IDBFS populate timeout, proceeding'); resolve(); }, 3500))
+      ])
+    : op;
+  syncing = guarded.finally(() => { syncing = null; });
+  return syncing;
 }
 
 async function persist() {
@@ -1097,13 +1111,41 @@ function loadScript() {
   }
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = 'eka2l1.js?v=22';
+    script.src = 'eka2l1.js?v=26';
     script.onload = () => {
       setTimeout(resolve, 20);
     };
     script.onerror = () => reject(new Error('The emulator download failed. Reload to retry.'));
     document.head.append(script);
   });
+}
+
+let fsCaseCache = new Map();
+function resolveFsCasePath(fullPath) {
+  const parts = fullPath.split('/').filter(Boolean);
+  let cur = '';
+  for (let i = 0; i < parts.length; i++) {
+    const seg = parts[i];
+    const parent = cur || '/';
+    let map = fsCaseCache.get(parent);
+    if (!map) {
+      map = new Map();
+      try {
+        for (const ent of mod.FS.readdir(parent)) {
+          if (ent !== '.' && ent !== '..') map.set(ent.toLowerCase(), ent);
+        }
+      } catch (e) {}
+      fsCaseCache.set(parent, map);
+    }
+    const low = seg.toLowerCase();
+    let matched = map.get(low);
+    if (!matched) {
+      matched = seg;
+      map.set(low, seg);
+    }
+    cur += '/' + matched;
+  }
+  return cur;
 }
 
 function extract(bytes, isSystem = false) {
@@ -1114,19 +1156,23 @@ function extract(bytes, isSystem = false) {
     const name = new TextDecoder().decode(bytes.subarray(p + 30, p + 30 + n));
     const start = p + 30 + n + extra, end = start + size;
     if (view.getUint16(p + 8, true) !== 0 || end > bytes.length || !name || name.split('/').some(x => x === '..') || name.startsWith('/') || name.includes('\\')) throw new Error('Invalid game package.');
-    const path = '/eka2l1/' + name;
     if (name.endsWith('/')) {
-      mod.FS.mkdirTree(path);
+      const dirPath = resolveFsCasePath('/eka2l1/' + name.slice(0, -1));
+      mod.FS.mkdirTree(dirPath);
       p = end; count++;
       continue;
     }
-    if (!(name.startsWith('drives/c/') && mod.FS.analyzePath(path).exists)) {
-      mod.FS.mkdirTree(path.slice(0, path.lastIndexOf('/')));
-      mod.FS.writeFile(path, bytes.subarray(start, end));
+    const rawPath = '/eka2l1/' + name;
+    const parentResolved = resolveFsCasePath(rawPath.slice(0, rawPath.lastIndexOf('/')));
+    mod.FS.mkdirTree(parentResolved);
+    const finalPath = resolveFsCasePath(parentResolved + '/' + rawPath.slice(rawPath.lastIndexOf('/') + 1));
+    const isDriveC = name.toLowerCase().startsWith('drives/c/');
+    if (!(isDriveC && mod.FS.analyzePath(finalPath).exists)) {
+      mod.FS.writeFile(finalPath, bytes.subarray(start, end));
     }
     p = end; count++;
   }
-  if (isSystem && !mod.FS.analyzePath('/eka2l1/roms/rh-29/SYM.ROM').exists) {
+  if (isSystem && !mod.FS.analyzePath(resolveFsCasePath('/eka2l1/roms/rh-29/SYM.ROM')).exists) {
     throw new Error('N-Gage system firmware is missing or incomplete.');
   }
   return count;
@@ -1240,8 +1286,12 @@ function applyGameProfile(game) {
   if ($('overlay-text')) $('overlay-text').textContent = `WebAssembly emulation of ${game.title} with dynamic controls and local saves. Click below to launch.`;
 
   // Update cover and metadata
+  if ($('overlay-cover')) {
+    $('overlay-cover').src = `covers/${game.id}.jpg`;
+    $('overlay-cover').alt = `${game.title} Official Nokia N-Gage Box Art`;
+  }
   if ($('info-cover')) {
-    $('info-cover').src = `covers/${game.id}.svg`;
+    $('info-cover').src = `covers/${game.id}.jpg`;
     $('info-cover').alt = `${game.title} Box Art`;
     $('info-cover').onerror = () => { $('info-cover').src = 'cover.jpg'; };
   }
@@ -1669,22 +1719,20 @@ function initLibrary() {
       const isCurrent = currentGame && currentGame.id === g.id;
       return `
         <div class="game-card ${isCurrent ? 'current-game' : ''}" onclick="selectGame('${g.id}')">
-          <div class="game-card-content">
-            <div class="game-card-thumb">
-              <img src="covers/${g.id}.svg" alt="${g.title}" loading="lazy" onerror="this.src='cover.jpg'">
-            </div>
-            <div class="game-card-details">
-              <div class="game-card-header">
-                <span class="game-genre-badge">${g.genre}</span>
-                ${g.is3D ? '<span class="game-3d-badge">3D</span>' : ''}
-                <span class="game-size-badge">${g.sizeMb} MB</span>
-              </div>
-              <h3 class="game-card-title">${g.title}</h3>
-              <p class="game-card-meta">${g.developer || 'N-Gage'} · ${g.year || '2004'}</p>
-              <p class="game-card-controls">🎮 ${g.hasMouseLook ? '3D Mouse Look + WASD' : (g.controls?.type === 'pinball' ? 'Flippers & Plunger' : (g.controls?.type === 'racing' ? 'Steering & Pedals' : 'Gamepad / Keyboard'))}</p>
-            </div>
+          <div class="game-card-boxart-wrap">
+            <img src="covers/${g.id}.jpg" alt="${g.title} Nokia N-Gage Box Art" loading="lazy" onerror="this.src='cover.jpg'">
+            ${g.is3D ? '<span class="boxart-3d-pill">3D</span>' : ''}
           </div>
-          <div class="game-card-footer">
+          <div class="game-card-details" style="padding: 12px 14px 6px;">
+            <div class="game-card-header">
+              <span class="game-genre-badge">${g.genre}</span>
+              <span class="game-size-badge">${g.sizeMb} MB</span>
+            </div>
+            <h3 class="game-card-title">${g.title}</h3>
+            <p class="game-card-meta">${g.developer || 'Nokia'} · ${g.year || '2004'}</p>
+            <p class="game-card-controls">🎮 ${g.hasMouseLook ? '3D Mouse Look + WASD' : (g.controls?.type === 'pinball' ? 'Flippers & Plunger' : (g.controls?.type === 'racing' ? 'Steering & Pedals' : 'Dedicated Controls'))}</p>
+          </div>
+          <div class="game-card-footer" style="padding: 0 14px 14px;">
             ${isCurrent ? '<span class="current-badge">✓ Playing Now</span>' : '<button class="play-btn">Play Game ▶</button>'}
           </div>
         </div>
@@ -1736,9 +1784,6 @@ async function boot() {
   progress(5, 'Loading emulator…');
   await loadScript();
 
-  if (window.ek_webaudio_init) window.ek_webaudio_init();
-  if (window.__ekAudio?.ensureCtx) window.__ekAudio.ensureCtx();
-
   const factory = window.createEKA2L1Module || globalThis.createEKA2L1Module || (typeof createEKA2L1Module !== 'undefined' ? createEKA2L1Module : null) || window.EKA2L1;
   if (typeof factory !== 'function') throw new Error('The emulator module failed to initialize. Reload to retry.');
 
@@ -1751,18 +1796,8 @@ async function boot() {
     onAbort: why => fail(new Error(String(why)))
   });
 
-  if (mod.initAudio) mod.initAudio();
-  if (window.__ekAudio?.ensureCtx) window.__ekAudio.ensureCtx();
-
-  // Pre-warm AudioWorklet
-  if (window.__ekAudio && !window.__ekAudio.workletReady && !window.__ekAudio.workletFailed) {
-    const t0 = performance.now();
-    while (!window.__ekAudio.workletReady && !window.__ekAudio.workletFailed && performance.now() - t0 < 300) {
-      await new Promise(r => setTimeout(r, 20));
-    }
-  }
-
   call('wasm_set_jit', null, ['number'], [acceleration]);
+  fsCaseCache = new Map();
   mod.FS.mkdirTree(SAVE_ROOT);
   mod.FS.mount(mod.FS.filesystems.IDBFS, {}, SAVE_ROOT);
   
@@ -1771,13 +1806,13 @@ async function boot() {
 
   // 1. Download & Extract N-Gage System ROM
   progress(35, 'Loading N-Gage System ROM…');
-  const sysResp = await fetch('system.zip.gz?v=1');
+  const sysResp = await fetch('system.zip.gz?v=26');
   if (!sysResp.ok || !sysResp.body) throw new Error('The N-Gage system ROM download failed. Reload to retry.');
   extract(new Uint8Array(await new Response(sysResp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), true);
 
   // 2. Download & Extract Selected Game Package
   progress(55, `Loading ${currentGame.title}…`);
-  const gameResp = await fetch(currentGame.package);
+  const gameResp = await fetch(currentGame.package + '?v=26');
   if (!gameResp.ok || !gameResp.body) throw new Error(`Game data download failed for ${currentGame.title}. Reload to retry.`);
   extract(new Uint8Array(await new Response(gameResp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), false);
 
@@ -1791,6 +1826,15 @@ async function boot() {
     }
     await sync();
     if ($('message')) $('message').textContent = 'Saves imported.';
+  }
+
+  // Link preloaded /fonts, /miscs/compat, /patch, /resources into /eka2l1 working directory
+  for (const [src, dst] of [['/fonts', '/eka2l1/fonts'], ['/miscs/compat', '/eka2l1/compat'], ['/patch', '/eka2l1/patch'], ['/resources', '/eka2l1/resources']]) {
+    try {
+      if (mod.FS.analyzePath(src).exists && !mod.FS.analyzePath(dst).exists) {
+        mod.FS.symlink(src, dst);
+      }
+    } catch (e) {}
   }
 
   mod.FS.writeFile('/eka2l1/config.yml', 'cpu: dyncom\ndevice: 0\nlanguage: 1\nenable-nearest-neighbor-filter: true\n');
@@ -1828,13 +1872,16 @@ async function boot() {
   const monitor = setInterval(() => {
     if (!running) { clearInterval(monitor); return; }
     const info = JSON.parse(call('wasm_last_app_exit', 'string') || '{}');
-    if (info.category !== undefined) {
+    const isCleanLauncherHandoff = (info.type === 0 && info.reason === 0) || info.category === 'None';
+    if ((info.exited || info.category !== undefined) && !isCleanLauncherHandoff) {
       clearInterval(monitor);
-      running = false;
-      if ($('status')) $('status').textContent = 'Exit ' + info.category + ' (' + info.reason + ')';
-      if (performance.now() - startedAt < 5000) {
-        fail(new Error(`The emulator closed unexpectedly (${info.category}, ${info.reason}). Check browser settings.`));
-      }
+      fail(new Error(`${currentGame.title} stopped unexpectedly. Reload to retry.`));
+      return;
+    }
+    const fps = call('wasm_get_fps', 'number');
+    const redraws = call('wasm_get_redraw_count', 'number');
+    if ($('status')) {
+      $('status').textContent = paused ? 'Paused' : redraws > 0 ? (fps > 0 ? `Running (${fps} FPS)` : 'Running') : 'Starting game…';
     }
   }, 1000);
 }
@@ -1842,6 +1889,7 @@ async function boot() {
 if ($('start')) {
   $('start').onclick = () => {
     unlockAudio();
+    $('start').hidden = true;
     $('start').disabled = true;
     boot().catch(fail);
   };

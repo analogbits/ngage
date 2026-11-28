@@ -1470,3 +1470,96 @@ body.modal-open {
 .guide-card ul strong {
   color: #e2e8f0;
 }
+
+
+/* Authentic Landscape Nokia N-Gage Retail Box Art Showcase */
+.overlay-boxart {
+  width: 210px;
+  max-width: 82%;
+  height: auto;
+  border-radius: 8px;
+  margin: 0 auto 12px auto;
+  display: block;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.cover-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cover-row img.info-boxart {
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  aspect-ratio: 440 / 295;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
+.game-card {
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.game-card-boxart-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 440 / 295;
+  background: #07090e;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.game-card-boxart-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.22s ease;
+}
+
+.game-card:hover .game-card-boxart-wrap img {
+  transform: scale(1.04);
+}
+
+.boxart-3d-pill {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(13, 16, 23, 0.88);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
+}
+
+/* Fix grid row sizing so cards render full height with crisp scrolling */
+.library-dialog {
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+.library-grid {
+  min-height: 0;
+  grid-auto-rows: max-content !important;
+  align-content: start !important;
+}
+.game-card {
+  height: auto !important;
+  min-height: 295px;
+}
+.game-card-boxart-wrap {
+  height: 176px;
+  aspect-ratio: auto;
+  flex-shrink: 0;
+}
