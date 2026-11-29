@@ -1122,7 +1122,7 @@ function loadScript() {
   }
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = 'eka2l1.js?v=28';
+    script.src = 'eka2l1.js?v=29';
     script.onload = () => {
       setTimeout(resolve, 20);
     };
@@ -2525,7 +2525,7 @@ async function boot() {
   mod = await factory({
     canvas: $('canvas'),
     noInitialRun: true,
-    locateFile: name => name,
+    locateFile: name => name + '?v=29',
     print: log,
     printErr: log,
     onAbort: why => fail(new Error(String(why)))
@@ -2564,13 +2564,13 @@ async function boot() {
 
   // 1. Download & Extract N-Gage System ROM
   progress(35, 'Loading N-Gage System ROM…');
-  const sysResp = await fetch('system.zip.gz?v=28');
+  const sysResp = await fetch('system.zip.gz?v=29');
   if (!sysResp.ok || !sysResp.body) throw new Error('The N-Gage system ROM download failed. Reload to retry.');
   extract(new Uint8Array(await new Response(sysResp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), true);
 
   // 2. Download & Extract Selected Game Package
   progress(55, `Loading ${currentGame.title}…`);
-  const gameResp = await fetch(currentGame.package + '?v=28');
+  const gameResp = await fetch(currentGame.package + '?v=29');
   if (!gameResp.ok || !gameResp.body) throw new Error(`Game data download failed for ${currentGame.title}. Reload to retry.`);
   extract(new Uint8Array(await new Response(gameResp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), false);
 
