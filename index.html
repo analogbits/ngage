@@ -11,23 +11,34 @@
   <link rel="apple-touch-icon" href="cover.jpg">
   <meta name="description" content="Nokia N-Gage Web Arcade: 51 games including Mile High Pinball, Shadowkey, Ashen, Tomb Raider, SonicN, Tony Hawk and more. Play in your browser with dynamic controls, 3D mouse look, and save support.">
   <title>Nokia N-Gage Web Arcade</title>
-  <!-- Configure coi-serviceworker to use require-corp for Safari/WebKit & Chromium compatibility -->
+  <!-- Auto-redirect file:// opens to running Local Desktop Server + COOP/COEP fallback for GitHub Pages -->
   <script>
-    window.coi = {
-      coepCredentialless: () => false,
-      doReload: () => window.location.reload(),
-    };
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!window.crossOriginIsolated) {
-          window.location.reload();
-        }
-      });
+    if (window.location.protocol === 'file:') {
+      fetch('http://localhost:8792/api/health', { mode: 'cors', cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(d => {
+          if (d && d.service === 'ngage-local-arcade') {
+            window.location.replace('http://localhost:8792/' + (window.location.search || ''));
+          }
+        })
+        .catch(() => {});
+    } else if (!window.crossOriginIsolated) {
+      window.coi = {
+        coepCredentialless: () => false,
+        doReload: () => window.location.reload(),
+      };
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!window.crossOriginIsolated) {
+            window.location.reload();
+          }
+        });
+      }
+      document.write('<script src="coi-serviceworker.js"><\/script>');
     }
   </script>
-  <script src="coi-serviceworker.js"></script>
-  <link rel="stylesheet" href="player.css?v=27">
-  <script src="player.js?v=27" defer></script>
+  <link rel="stylesheet" href="player.css?v=28">
+  <script src="player.js?v=28" defer></script>
 </head>
 <body>
   <header>

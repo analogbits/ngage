@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const SAVE_ROOT = '/eka2l1/drives/c';
 const acceleration = 0;
-let mod, running = false, paused = false, muted = false, syncing, imported;
+let mod, running = false, booting = false, paused = false, muted = false, syncing, imported;
 const pressed = new Map(), keyTimes = new Map(), releaseTimers = new Map(), lines = [];
 
 // Full embedded 51-game library
@@ -1058,6 +1058,7 @@ function progress(value, text) {
 
 function fail(error) {
   running = false;
+  booting = false;
   if ($('overlay')) $('overlay').hidden = false;
   document.querySelectorAll('[data-scan]').forEach(button => { button.disabled = true; });
   if ($('overlay-title')) $('overlay-title').textContent = 'Unable to start ' + (currentGame?.title || 'Game');
@@ -1121,7 +1122,7 @@ function loadScript() {
   }
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = 'eka2l1.js?v=27';
+    script.src = 'eka2l1.js?v=28';
     script.onload = () => {
       setTimeout(resolve, 20);
     };
@@ -1253,6 +1254,32 @@ function initDisplayOptions() {
 
   applyGameProfile(currentGame);
   initLibrary();
+
+  if (window.location.protocol === 'file:') {
+    if ($('overlay-text')) {
+      $('overlay-text').innerHTML = 'To play locally on macOS, double-click <strong>Launch N-Gage Arcade</strong> inside your <strong>N-Gage Arcade</strong> folder (browsers block WebAssembly when opening <code>index.html</code> directly).';
+    }
+    if ($('start')) {
+      $('start').textContent = 'Waiting for Local Launcher…';
+    }
+    setInterval(() => {
+      fetch('http://localhost:8792/api/health', { mode: 'cors', cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(d => {
+          if (d && d.service === 'ngage-local-arcade') {
+            window.location.replace('http://localhost:8792/' + (window.location.search || ''));
+          }
+        })
+        .catch(() => {});
+    }, 1500);
+    return;
+  }
+
+  // Auto-boot immediately on Local Desktop Server OR when picking a game from the Library!
+  const isLocalServer = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (isLocalServer || urlParams.get('autostart') === '1') {
+    startBoot();
+  }
 }
 
 function setLookSpeed(speed) {
@@ -2423,7 +2450,7 @@ function initLibrary() {
 }
 
 window.selectGame = function(gameId) {
-  if (currentGame && currentGame.id === gameId) {
+  if (currentGame && currentGame.id === gameId && running) {
     const modal = $('library-modal');
     if (modal) modal.hidden = true;
     document.body.classList.remove('modal-open');
@@ -2432,28 +2459,58 @@ window.selectGame = function(gameId) {
   localStorage.setItem('ngage-selected-game', gameId);
   const url = new URL(window.location.href);
   url.searchParams.set('game', gameId);
+  url.searchParams.set('autostart', '1');
   window.location.href = url.toString();
 };
 
+function startBoot() {
+  if (booting || running) return;
+  unlockAudio();
+  if ($('start')) {
+    $('start').hidden = true;
+    $('start').disabled = true;
+  }
+  boot().catch(fail);
+}
+
 async function boot() {
+  if (booting || running) return;
+  booting = true;
+
+  if (window.location.protocol === 'file:') {
+    booting = false;
+    throw new Error('Please double-click "Launch N-Gage Arcade" in your N-Gage Arcade folder instead of opening index.html directly.');
+  }
+
   if (!crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') {
     progress(10, 'Activating security context for emulator…');
-    if ('serviceWorker' in navigator) {
+    const retries = Number(sessionStorage.getItem('ngage-coi-retries') || '0');
+    if ('serviceWorker' in navigator && retries < 2) {
+      sessionStorage.setItem('ngage-coi-retries', String(retries + 1));
       if (navigator.serviceWorker.controller) {
+        booting = false;
         window.location.reload();
         return;
       }
       try {
-        await navigator.serviceWorker.ready;
+        await navigator.serviceWorker.register('coi-serviceworker.js').catch(() => {});
+        await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
+        ]);
+        booting = false;
         window.location.reload();
         return;
       } catch (e) {
-        setTimeout(() => window.location.reload(), 1000);
+        booting = false;
+        window.location.reload();
         return;
       }
     }
-    throw new Error('This browser could not enable the emulator. Open this page directly over HTTPS in a modern browser (Chrome, Edge, Safari, Firefox).');
+    booting = false;
+    throw new Error('Browser security isolation (SharedArrayBuffer) could not be enabled. Make sure you opened http://localhost:8792 via Launch N-Gage Arcade (not a raw file:// path or Private Browsing window).');
   }
+  sessionStorage.removeItem('ngage-coi-retries');
 
   if (!window.WebAssembly || !window.DecompressionStream) {
     throw new Error('This browser does not support the required emulator features.');
@@ -2507,13 +2564,13 @@ async function boot() {
 
   // 1. Download & Extract N-Gage System ROM
   progress(35, 'Loading N-Gage System ROM…');
-  const sysResp = await fetch('system.zip.gz?v=27');
+  const sysResp = await fetch('system.zip.gz?v=28');
   if (!sysResp.ok || !sysResp.body) throw new Error('The N-Gage system ROM download failed. Reload to retry.');
   extract(new Uint8Array(await new Response(sysResp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), true);
 
   // 2. Download & Extract Selected Game Package
   progress(55, `Loading ${currentGame.title}…`);
-  const gameResp = await fetch(currentGame.package + '?v=27');
+  const gameResp = await fetch(currentGame.package + '?v=28');
   if (!gameResp.ok || !gameResp.body) throw new Error(`Game data download failed for ${currentGame.title}. Reload to retry.`);
   extract(new Uint8Array(await new Response(gameResp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), false);
 
@@ -2556,6 +2613,7 @@ async function boot() {
   if (launch !== 0) throw new Error(`${currentGame.title} could not be launched (${launch}).`);
 
   running = true;
+  booting = false;
   document.querySelectorAll('[data-scan]').forEach(button => { button.disabled = false; });
   if ($('mouselook')) $('mouselook').disabled = !currentGame.hasMouseLook;
   if ($('pause')) $('pause').disabled = false;
@@ -2588,12 +2646,7 @@ async function boot() {
 }
 
 if ($('start')) {
-  $('start').onclick = () => {
-    unlockAudio();
-    $('start').hidden = true;
-    $('start').disabled = true;
-    boot().catch(fail);
-  };
+  $('start').onclick = () => startBoot();
 }
 
 function unlockAudio() {
@@ -2602,8 +2655,8 @@ function unlockAudio() {
   }
 }
 
-['click', 'keydown', 'touchstart'].forEach(type => {
-  window.addEventListener(type, () => unlockAudio(), { once: true, passive: true });
+['pointerdown', 'click', 'keydown', 'touchstart'].forEach(type => {
+  window.addEventListener(type, unlockAudio, { passive: true });
 });
 
 function setPaused(shouldPause) {
