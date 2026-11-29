@@ -1122,7 +1122,7 @@ function loadScript() {
   }
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = 'eka2l1.js?v=29';
+    script.src = 'eka2l1.js?v=30';
     script.onload = () => {
       setTimeout(resolve, 20);
     };
@@ -1354,6 +1354,16 @@ function applyGameProfile(game) {
     if (crosshair) crosshair.hidden = true;
   }
 
+  if ($('hud-game-label')) $('hud-game-label').textContent = game.title;
+  const hasTouchLook = Boolean(game.hasMouseLook || game.id === 'splintercellct' || game.id === 'ghostrecon');
+  if ($('touchlook-hint')) {
+    const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    $('touchlook-hint').hidden = !(isCoarse && hasTouchLook);
+    if ($('touchlook-hint') && isCoarse && hasTouchLook) {
+      $('touchlook-hint').textContent = game.id === 'splintercellct' ? '👆 Drag screen to rotate 3D camera' : '👆 Drag screen to aim 360°';
+    }
+  }
+
   // Contextual guide cards (strictly matched per title so sports/racing/tactics never leak inaccurate tips)
   const prof = getGameProfile(game);
   if ($('cheat-menu-card')) $('cheat-menu-card').hidden = (game.id !== 'shadowkey');
@@ -1468,67 +1478,67 @@ const PER_GAME_PROFILES = {
   },
   milehighpinball: {
     layout: 'pinball',
-    quick: [[52,'◀ L-Flipper','Left Flipper (A / Left Shift / ←)'],[54,'▶ R-Flipper','Right Flipper (D / Right Shift / →)'],[53,'🚀 Plunger','Launch Ball (Space / ↓)'],[50,'⚡ Nudge','Nudge Table Up (W / ↑)'],[164,'📜 Menu','Pause / Spire Map (Esc)']],
-    numpad: {'1':'Nudge L','2':'Nudge ▲','3':'Nudge R','4':'L-Flipper','5':'Plunger','6':'R-Flipper','7':'L-Flipper','8':'Pull','9':'R-Flipper','*':'View','0':'Tilt','#':'Pause'},
-    keys: {'a':52,'ArrowLeft':52,'ShiftLeft':52,'z':52,'d':54,'ArrowRight':54,'ShiftRight':54,'/':54,'x':54,' ':53,'ArrowDown':53,'s':53,'w':50,'ArrowUp':50,'Enter':167,'q':164},
+    quick: [[14,'◀ L-Flipper','Left Flipper (A / Left Shift / ←)'],[53,'▶ R-Flipper','Right Flipper / Confirm (D / Right Shift / → / 5)'],[17,'🚀 Launch','Pull Plunger / Down (Space / S / ↓)'],[57,'⚡ Power-Up','Hold Key 9 + Direction to Use Power-Up (E / 9)'],[16,'⬆ Nudge','Nudge Table Up (W / ↑)']],
+    numpad: {'1':'Nudge L','2':'Nudge ▲','3':'Nudge R','4':'Left','5':'R-Flipper','6':'Right','7':'Menu/Opt','8':'Down','9':'Power-Up','*':'View','0':'Tilt','#':'Pause'},
+    keys: {'a':14,'ArrowLeft':14,'ShiftLeft':14,'z':14,'d':53,'ArrowRight':53,'ShiftRight':53,'/':53,'x':53,' ':53,'ArrowDown':17,'s':17,'w':16,'ArrowUp':16,'e':57,'Enter':167,'q':164},
     rows: [
-      ['Left Flipper', '<kbd>A</kbd> or <kbd>←</kbd> or <kbd>Left Shift</kbd> <span style="font-size:10px;color:var(--gold);">(Key 4)</span>'],
-      ['Right Flipper', '<kbd>D</kbd> or <kbd>→</kbd> or <kbd>Right Shift</kbd> <span style="font-size:10px;color:var(--gold);">(Key 6)</span>'],
-      ['Plunger / Launch Ball', '<kbd>Space</kbd> or <kbd>↓</kbd> or <kbd>S</kbd> <span style="font-size:10px;color:#68d391;">(Key 5)</span>'],
-      ['Table Nudge / Tilt', '<kbd>W</kbd> or <kbd>↑</kbd> <span style="font-size:10px;color:#caaeff;">(Key 2)</span>'],
-      ['Confirm / Pause', '<kbd>Return ↵</kbd> Confirm · <kbd>Esc</kbd> Pause']
+      ['Left Flipper', '<kbd>A</kbd> or <kbd>←</kbd> or <kbd>Left Shift</kbd> <span style="font-size:10px;color:var(--gold);">(D-Pad Left)</span>'],
+      ['Right Flipper / Select', '<kbd>D</kbd> or <kbd>→</kbd> or <kbd>Right Shift</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
+      ['Launch Ball / Confirm', '<kbd>Space</kbd> or <kbd>↓</kbd> or <kbd>Return ↵</kbd>'],
+      ['Use Collected Power-Up', 'Hold <kbd>E</kbd> or <kbd>9</kbd> + Direction, then release'],
+      ['Table Nudge / Pause', '<kbd>W</kbd> or <kbd>↑</kbd> Nudge · <kbd>Esc</kbd> Menu']
     ]
   },
   tombraider: {
     layout: 'quad',
-    b1: [53, '🔫 Action', 'Action / Shoot / Grab Ledge (Space / 5)'],
-    b2: [55, '🦘 Jump', 'Jump / Backflip (E / 7)'],
-    b3: [49, '🔫 Draw', 'Draw / Holster Pistols (Q / 1)'],
-    b4: [48, '🔄 Roll', '180° Roll Turn (C / 0)'],
-    quick: [[53,'🔫 Action','Shoot / Grab (Space / 5)'],[55,'🦘 Jump','Jump (E / 7)'],[49,'🔫 Pistols','Draw / Holster Weapons (Q / 1)'],[48,'🔄 Roll','180° Roll (C / 0)'],[127,'🎒 Inventory','Lara\'s Inventory Ring (Tab / #)']],
-    numpad: {'1':'Pistols','2':'Fwd','3':'Look','4':'Sidestep L','5':'Action','6':'Sidestep R','7':'Jump','8':'Back','9':'Walk','*':'Flare','0':'Roll','#':'Ring Inv'},
-    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':53,'e':55,'q':49,'c':48,'Shift':57,'Tab':127,'r':51},
+    b1: [53, '🦘 Jump', 'Jump / Swim Underwater (Space / 5)'],
+    b2: [52, '🔫 Action', 'Shoot / Grab Ledge / Pull Switch (E / J / 4)'],
+    b3: [56, '🔫 Weapons', 'Draw / Holster Weapons (Q / K / 8)'],
+    b4: [54, '🔄 Roll', '180° Quick Roll Turn (C / L / 6)'],
+    quick: [[53,'🦘 Jump','Jump / Swim (Space / 5)'],[52,'🔫 Action','Shoot / Grab Ledge (E / 4)'],[56,'🔫 Weapons','Draw / Holster Pistols (Q / 8)'],[55,'🚶 Walk','Careful Walk — Prevents Ledge Fall (Shift / 7)'],[54,'🔄 Roll','180° Roll (C / 6)']],
+    numpad: {'1':'Step L','2':'Look','3':'Step R','4':'Action','5':'Jump','6':'Roll','7':'Walk','8':'Weapons','9':'Flare','*':'Menu','0':'Play/Inv','#':'Ring Inv'},
+    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':53,'e':52,'j':52,'q':56,'k':56,'c':54,'l':54,'Shift':55,'Tab':48,'r':50},
     rows: [
       ['Run & Rotate Lara', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd>'],
-      ['Action / Shoot / Grab', '<kbd>Space</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
-      ['Jump & Vault', '<kbd>E</kbd> <span style="font-size:10px;color:#68d391;">(Key 7)</span>'],
-      ['Draw / Holster Pistols', '<kbd>Q</kbd> <span style="font-size:10px;color:#caaeff;">(Key 1)</span>'],
-      ['180° Roll / Walk / Look', '<kbd>C</kbd> Roll (0) · <kbd>Shift</kbd> Walk (9) · <kbd>R</kbd> Look (3)'],
-      ['Inventory Ring', '<kbd>Tab</kbd> or <kbd>#</kbd>']
+      ['Jump / Swim', '<kbd>Space</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
+      ['Action / Shoot / Grab Ledge', '<kbd>E</kbd> or <kbd>J</kbd> <span style="font-size:10px;color:#68d391;">(Key 4)</span>'],
+      ['Draw / Holster Weapons', '<kbd>Q</kbd> or <kbd>K</kbd> <span style="font-size:10px;color:#caaeff;">(Key 8)</span>'],
+      ['Roll / Careful Walk / Look', '<kbd>C</kbd> Roll (6) · <kbd>Shift</kbd> Walk (7) · <kbd>R</kbd> Look (2)'],
+      ['Inventory Ring', '<kbd>Tab</kbd> or <kbd>0</kbd> / <kbd>Esc</kbd>']
     ]
   },
   tonyhawk: {
     layout: 'quad',
     b1: [53, '🛹 Ollie', 'Ollie / Jump (Space / 5)'],
-    b2: [55, '🔄 Flip', 'Kickflip / Heelflip (J / 7)'],
-    b3: [49, '⚡ Grind', '50-50 / Rail Grind (K / 1)'],
-    b4: [57, '✋ Grab', 'Melon / Indy Grab (L / 9)'],
-    quick: [[53,'🛹 Ollie','Ollie / Jump (Space / 5)'],[55,'🔄 Kickflip','Flip Trick (J / 7)'],[49,'⚡ Grind','Rail / Lip Grind (K / 1)'],[57,'✋ Grab','Air Grab Trick (L / 9)'],[164,'📜 Pause','Skater Pause Menu (Esc)']],
-    numpad: {'1':'Grind','2':'Lean ▲','3':'Switch','4':'Spin L','5':'Ollie','6':'Spin R','7':'Flip','8':'Brake','9':'Grab','*':'Cam','0':'Nollie','#':'Pause'},
-    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':53,'j':55,'k':49,'l':57,'Shift':48,'Enter':167},
+    b2: [52, '🔄 Flip', 'Kickflip / Heelflip (J / 4)'],
+    b3: [50, '⚡ Grind', '50-50 / Rail & Coping Grind (K / 2)'],
+    b4: [54, '✋ Grab', 'Melon / Indy Air Grab (L / 6)'],
+    quick: [[53,'🛹 Ollie','Ollie / Jump (Space / 5)'],[52,'🔄 Flip','Kickflip / Heelflip (J / 4)'],[50,'⚡ Grind','Rail / Lip Grind (K / 2)'],[54,'✋ Grab','Air Grab Trick (L / 6)'],[164,'📜 Pause','Skater Pause Menu (Esc)']],
+    numpad: {'1':'Spin L','2':'Grind','3':'Spin R','4':'Flip','5':'Ollie','6':'Grab','7':'Nollie','8':'Switch','9':'View','*':'Cam','0':'Brake','#':'Pause'},
+    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':53,'j':52,'k':50,'l':54,'q':49,'e':51,'Shift':55,'Enter':167},
     rows: [
       ['Steer, Balance & Manual', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd>'],
       ['Ollie (Hold & Release)', '<kbd>Space</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
-      ['Flip Tricks (Kickflip)', '<kbd>J</kbd> <span style="font-size:10px;color:#68d391;">(Key 7)</span>'],
-      ['Grind Rails & Coping', '<kbd>K</kbd> <span style="font-size:10px;color:#caaeff;">(Key 1)</span>'],
-      ['Grab Tricks / Nollie', '<kbd>L</kbd> Grab (Key 9) · <kbd>Shift</kbd> Nollie (Key 0)']
+      ['Flip Tricks (Kickflip)', '<kbd>J</kbd> <span style="font-size:10px;color:#68d391;">(Key 4)</span>'],
+      ['Grind Rails & Coping', '<kbd>K</kbd> <span style="font-size:10px;color:#caaeff;">(Key 2)</span>'],
+      ['Grab Tricks & Air Spins', '<kbd>L</kbd> Grab (Key 6) · <kbd>Q</kbd>/<kbd>E</kbd> Spin (Keys 1/3)']
     ]
   },
   fifa2005: {
     layout: 'quad',
-    b1: [53, '⚽ Pass', 'Short Pass / Tackle (Space / J / 5)'],
-    b2: [55, '🥅 Shoot', 'Shoot / Slide Tackle (Enter / K / 7)'],
-    b3: [49, '🏃 Sprint', 'Sprint / Speed Burst (Shift / L / 1)'],
-    b4: [51, '🦶 Lob/Thru', 'Lob / Through Ball (E / U / 3)'],
-    quick: [[53,'⚽ Pass','Pass / Press Tackle (Space / 5)'],[55,'🥅 Shoot','Shoot / Slide Tackle (K / 7)'],[49,'🏃 Sprint','Sprint Dribble (Shift / 1)'],[51,'🦶 Through','Through Ball / Cross (E / 3)'],[164,'📜 Tactics','Match Pause & Formations (Esc)']],
-    numpad: {'1':'Sprint','2':'Up','3':'Through','4':'Left','5':'Pass','6':'Right','7':'Shoot','8':'Down','9':'Lob','*':'Strategy','0':'Switch','#':'Pause'},
-    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':53,'j':53,'k':55,'Enter':55,'Shift':49,'l':49,'e':51,'u':51,'q':48},
+    b1: [55, '⚽ Pass', 'Short Pass / Switch Player (Space / J / 7)'],
+    b2: [53, '🥅 Shoot', 'Shoot / Slide Tackle / Confirm (K / Enter / 5)'],
+    b3: [52, '🏃 Sprint/Thru', 'Through Ball / Sprint (Shift / E / 4)'],
+    b4: [56, '🦶 Lob/Cross', 'High Cross / Lob (L / U / 8)'],
+    quick: [[55,'⚽ Pass','Pass / Switch Player (Space / 7)'],[53,'🥅 Shoot','Shoot / Tackle (K / 5)'],[52,'🏃 Thru/Run','Through Ball / Sprint (E / 4)'],[56,'🦶 Cross','Lob / Cross (L / 8)'],[164,'📜 Tactics','Match Pause & Formations (Esc)']],
+    numpad: {'1':'Sprint','2':'Up','3':'1-2 Pass','4':'Through','5':'Shoot','6':'GK Out','7':'Pass','8':'Cross/Lob','9':'Tactics','*':'Cam','0':'Switch','#':'Pause'},
+    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':55,'j':55,'k':53,'Enter':53,'Shift':49,'e':52,'l':56,'u':56,'q':48},
     rows: [
       ['Dribble & Aim Shot', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd>'],
-      ['Pass / Contain Tackle', '<kbd>Space</kbd> or <kbd>J</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
-      ['Shoot / Slide Tackle', '<kbd>K</kbd> or <kbd>Return ↵</kbd> <span style="font-size:10px;color:#fc8181;">(Key 7)</span>'],
-      ['Sprint Dribble', '<kbd>Shift</kbd> or <kbd>L</kbd> <span style="font-size:10px;color:#68d391;">(Key 1)</span>'],
-      ['Through Ball / Switch Player', '<kbd>E</kbd> Through/Cross (3) · <kbd>Q</kbd> Switch (0)']
+      ['Pass / Switch Defender', '<kbd>Space</kbd> or <kbd>J</kbd> <span style="font-size:10px;color:var(--gold);">(Key 7)</span>'],
+      ['Shoot / Slide Tackle', '<kbd>K</kbd> or <kbd>Return ↵</kbd> <span style="font-size:10px;color:#fc8181;">(Key 5)</span>'],
+      ['Through Ball / Sprint', '<kbd>E</kbd> Through (Key 4) · <kbd>Shift</kbd> Sprint (Key 1)'],
+      ['Lob & Cross', '<kbd>L</kbd> or <kbd>U</kbd> <span style="font-size:10px;color:#68d391;">(Key 8)</span>']
     ]
   },
   virtuatennis: {
@@ -1550,32 +1560,32 @@ const PER_GAME_PROFILES = {
     b1: [53, '👊 Strike', 'Punch / Kick Strike (J / Space / 5)'],
     b2: [55, '🤼 Grapple', 'Grapple / Slam / Pin (K / 7)'],
     b3: [49, '🏃 Whip/Run', 'Irish Whip / Rope Run (Shift / 1)'],
-    b4: [48, '🔥 Finisher', 'Signature Finisher / Block (L / 0)'],
+    b4: [48, '🔥 Finisher', 'Signature Finisher / Counter (L / 0)'],
     quick: [[53,'👊 Strike','Punch / Strike (J / 5)'],[55,'🤼 Grapple','Tie-Up Grapple (K / 7)'],[49,'🏃 Run','Run / Irish Whip (Shift / 1)'],[57,'📌 Pin','Pinfall / Pick Up (U / 9)'],[48,'🔥 Finisher','WWE Finisher / Counter (L / 0)']],
-    numpad: {'1':'Run/Whip','2':'Up','3':'Target','4':'Left','5':'Strike','6':'Right','7':'Grapple','8':'Down','9':'Pinfall','*':'Taunt','0':'Finisher','#':'Pause'},
-    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':53,'j':53,'k':55,'Shift':49,'l':48,'u':57,'e':51,'Enter':167},
+    numpad: {'1':'Run/Whip','2':'Up','3':'Target','4':'Counter','5':'Strike','6':'Right','7':'Grapple','8':'Down','9':'Pinfall','*':'Taunt','0':'Finisher','#':'Pause'},
+    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':53,'j':53,'k':55,'Shift':49,'l':48,'u':57,'e':52,'Enter':167},
     rows: [
       ['Ring & Apron Movement', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd>'],
       ['Strike Attack', '<kbd>J</kbd> or <kbd>Space</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
       ['Grapple / Slam', '<kbd>K</kbd> <span style="font-size:10px;color:#fc8181;">(Key 7)</span>'],
       ['Run / Irish Whip / Pin', '<kbd>Shift</kbd> Run (1) · <kbd>U</kbd> Pinfall (9)'],
-      ['Finisher / Counter', '<kbd>L</kbd> <span style="font-size:10px;color:#68d391;">(Key 0)</span>']
+      ['Finisher / Rapid Counter', '<kbd>L</kbd> Finisher (Key 0) · <kbd>E</kbd> Counter (Key 4)']
     ]
   },
   ssx: {
     layout: 'quad',
-    b1: [53, '🏂 Jump', 'Ollie / Launch Off Jump (Space / 5)'],
-    b2: [55, '🌀 Pre-Wind', 'Crouch & Spin Pre-Wind (J / 7)'],
-    b3: [49, '✋ Grab L', 'Left Tweaked Grab (K / 1)'],
-    b4: [57, '⚡ Boost', 'Adrenaline Boost / Uber (L / 9)'],
-    quick: [[53,'🏂 Jump','Jump / Launch (Space / 5)'],[55,'🌀 Spin','Pre-Wind Crouch (J / 7)'],[49,'✋ Grab','Board Grab Trick (K / 1)'],[57,'⚡ Boost','Adrenaline Boost (L / 9)'],[164,'📜 Pause','Peak Pause Menu (Esc)']],
-    numpad: {'1':'Grab 1','2':'Tweak ▲','3':'Grab 2','4':'Carve L','5':'Jump','6':'Carve R','7':'Pre-Wind','8':'Brake','9':'Boost','*':'Reset','0':'Uber','#':'Pause'},
-    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':53,'j':55,'k':49,'l':57,'Shift':48,'e':51},
+    b1: [53, '⚡ Boost/OK', 'Adrenaline Boost / Confirm (Space / 5)'],
+    b2: [55, '🏂 Jump/Grab', 'Jump / Grab Trick (J / 7)'],
+    b3: [49, '✋ Uber Grab', 'Double-Tap & Hold Uber Trick (K / 1)'],
+    b4: [52, '👊 Knockdown', 'Shove Rival Left/Right (E / 4 & 6)'],
+    quick: [[53,'⚡ Boost','Adrenaline Boost / OK (Space / 5)'],[55,'🏂 Grab/Jump','Grab & Pre-Wind (J / 7)'],[49,'✋ Uber','Double-Tap Uber Grab (K / 1)'],[52,'👊 Shove','Knockdown Opponent (E / 4)'],[48,'🔄 Reset','Double-Tap Reset Track (R / 0)']],
+    numpad: {'1':'Grab 1','2':'Grab 2','3':'Grab 3','4':'Shove L','5':'Boost/OK','6':'Shove R','7':'Grab 4','8':'Grab 5','9':'Grab 6','*':'Cam','0':'Reset(2x)','#':'UberGrab'},
+    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':53,'j':55,'k':49,'l':57,'e':52,'r':48,'Shift':127},
     rows: [
-      ['Carve & Spin Mid-Air', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd>'],
-      ['Jump / Launch Ramp', '<kbd>Space</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
-      ['Pre-Wind / Grab Tricks', '<kbd>J</kbd> Pre-Wind (7) · <kbd>K</kbd>/<kbd>E</kbd> Grabs (1/3)'],
-      ['Adrenaline Boost / Uber', '<kbd>L</kbd> Boost (Key 9) · <kbd>Shift</kbd> Uber (Key 0)']
+      ['Carve, Crouch-Jump & Spin', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd>'],
+      ['Adrenaline Boost / Confirm', '<kbd>Space</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
+      ['Grabs & Uber Tricks', '<kbd>J</kbd>/<kbd>K</kbd>/<kbd>L</kbd> (Keys 7/1/9 · double-tap & hold for Uber)'],
+      ['Knockdown / Track Reset', '<kbd>E</kbd> Shove (Key 4) · Double-tap <kbd>R</kbd>/<kbd>0</kbd> Reset']
     ]
   },
   sonicn: {
@@ -1662,64 +1672,64 @@ const PER_GAME_PROFILES = {
   },
   crashnitrokart: {
     layout: 'racing',
-    boostLabel: '🚀 Weapon', boostSub: 'Space / Key 0', boostScan: 48,
-    brakeLabel: '🛑 Brake', brakeSub: 'S / Key 7', brakeScan: 55,
+    boostLabel: '🚀 Weapon', boostSub: 'Space / Key 4', boostScan: 52,
+    brakeLabel: '🛑 Brake', brakeSub: 'S / Key 6', brakeScan: 54,
     gasLabel: '🏁 Gas', gasSub: 'W / Key 5', gasScan: 53,
-    quick: [[53,'🏁 Gas','Accelerate Kart (W / 5)'],[48,'🚀 Weapon','Fire Power-Up / Mask (Space / 0)'],[49,'🦘 Hop/Drift','Power-Slide Hop (Shift / 1)'],[51,'⚡ Boost','Turbo Slide Boost (E / 3)'],[164,'📜 Pause','Race Menu (Esc)']],
-    numpad: {'1':'Hop/Drift','2':'Aim ▲','3':'Turbo','4':'Steer ◀','5':'Gas','6':'Steer ▶','7':'Brake','8':'Look ▼','9':'RearView','*':'Cam','0':'Weapon','#':'Pause'},
-    keys: {'w':53,'ArrowUp':16,'s':55,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':48,'Shift':49,'e':51,'c':57,'Enter':167},
+    quick: [[53,'🏁 Gas','Accelerate Kart (W / 5)'],[52,'🚀 Weapon','Fire Power-Up / Mask (Space / 4)'],[50,'🦘 Hop/Drift','Power-Slide Hop (Shift / E / 2)'],[54,'🛑 Brake','Brake / Reverse (S / 6)'],[164,'📜 Pause','Race Menu (Esc)']],
+    numpad: {'1':'LookBack','2':'Hop/Drift','3':'Turbo','4':'Weapon','5':'Gas','6':'Brake','7':'Brake','8':'Look ▼','9':'HUD','*':'Cam','0':'Select','#':'Pause'},
+    keys: {'w':53,'ArrowUp':16,'s':54,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':52,'Shift':50,'e':50,'c':49,'Enter':167},
     rows: [
-      ['Accelerate Kart', '<kbd>W</kbd> or <kbd>↑</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
+      ['Accelerate Kart', '<kbd>W</kbd> or <kbd>Key 5</kbd>'],
       ['Steer Left / Right', '<kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd>'],
-      ['Fire Weapon / Item', '<kbd>Space</kbd> <span style="font-size:10px;color:#fc8181;">(Key 0)</span>'],
-      ['Hop & Power-Slide Drift', 'Hold <kbd>Shift</kbd> (1) + tap <kbd>E</kbd> (3) for Turbo'],
-      ['Brake / Reverse', '<kbd>S</kbd> or <kbd>↓</kbd> (Key 7)']
+      ['Fire Weapon / Item', '<kbd>Space</kbd> <span style="font-size:10px;color:#fc8181;">(Key 4)</span>'],
+      ['Hop & Power-Slide Boost', 'Hold <kbd>Shift</kbd> or <kbd>E</kbd> <span style="font-size:10px;color:#68d391;">(Key 2)</span> while steering'],
+      ['Brake / Reverse', '<kbd>S</kbd> <span style="font-size:10px;color:#8c97ad;">(Key 6)</span>']
     ]
   },
   asphalt: {
     layout: 'racing',
-    boostLabel: '⚡ Nitro', boostSub: 'Space / Key 0', boostScan: 48,
-    brakeLabel: '🛑 Brake', brakeSub: 'S / Key 7', brakeScan: 17,
-    gasLabel: '🏁 Gas', gasSub: 'W / ↑ / Key 5', gasScan: 16,
-    quick: [[16,'🏁 Gas','Accelerate (W / ↑)'],[17,'🛑 Brake','Brake / Drift Entry (S / ↓)'],[48,'⚡ Nitro','Burn Nitrous Oxide (Space / 0)'],[49,'📹 Cam','Switch Bumper/Chase Cam (C / 1)'],[164,'📜 Menu','Race Pause (Esc)']],
-    numpad: {'1':'Camera','2':'Gas','3':'Horn','4':'Steer ◀','5':'Gas','6':'Steer ▶','7':'Brake','8':'Brake','9':'LookBack','*':'Map','0':'Nitro','#':'Pause'},
-    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':48,'Shift':55,'c':49,'Enter':167},
+    boostLabel: '⚡ Nitro', boostSub: 'Space / Key 2', boostScan: 50,
+    brakeLabel: '🛑 Brake', brakeSub: 'S / Key 7', brakeScan: 55,
+    gasLabel: '🏁 Gas', gasSub: 'W / Key 5', gasScan: 53,
+    quick: [[53,'🏁 Gas','Accelerate Supercar (W / 5)'],[55,'🛑 Brake','Brake / Drift Entry (S / 7)'],[50,'⚡ Nitro','Burn NO2 Boost (Space / 2)'],[49,'📹 Cam','Bumper / Chase Cam (C / 1)'],[54,'📯 Horn','Horn / Flash Lights (E / 6)']],
+    numpad: {'1':'Camera','2':'Nitro','3':'Lights','4':'Steer ◀','5':'Gas','6':'Horn','7':'Brake','8':'Brake','9':'Lights','*':'Map','0':'Nitro','#':'Pause'},
+    keys: {'w':53,'ArrowUp':16,'s':55,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':50,'Shift':55,'c':49,'e':54,'Enter':167},
     rows: [
-      ['Accelerate Supercar', '<kbd>W</kbd> or <kbd>↑</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
+      ['Accelerate Supercar', '<kbd>W</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
       ['Steer Left / Right', '<kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd>'],
-      ['Nitro Boost (3 Stages)', '<kbd>Space</kbd> <span style="font-size:10px;color:#63b3ed;">(Key 0)</span>'],
-      ['Brake / Power-Drift', '<kbd>S</kbd> or <kbd>↓</kbd> or <kbd>Shift</kbd> (Key 7)'],
-      ['Switch Camera', '<kbd>C</kbd> (Key 1)']
+      ['Nitro NO2 Boost', '<kbd>Space</kbd> <span style="font-size:10px;color:#63b3ed;">(Key 2)</span>'],
+      ['Brake / Power-Drift', '<kbd>S</kbd> or <kbd>Shift</kbd> <span style="font-size:10px;color:#fc8181;">(Key 7)</span>'],
+      ['Camera / Horn', '<kbd>C</kbd> Camera (Key 1) · <kbd>E</kbd> Horn (Key 6)']
     ]
   },
   asphalt2: {
     layout: 'racing',
-    boostLabel: '⚡ Nitro', boostSub: 'Space / Key 0', boostScan: 48,
-    brakeLabel: '🛑 Brake', brakeSub: 'S / Key 7', brakeScan: 17,
-    gasLabel: '🏁 Gas', gasSub: 'W / ↑ / Key 5', gasScan: 16,
-    quick: [[16,'🏁 Gas','Accelerate (W / ↑)'],[17,'🛑 Brake','Brake / Drift Takedown (S / ↓)'],[48,'⚡ Nitro','Adrenaline Nitro (Space / 0)'],[49,'📹 Cam','Switch Camera (C / 1)'],[164,'📜 Menu','Pause Race (Esc)']],
-    numpad: {'1':'Camera','2':'Gas','3':'Siren','4':'Steer ◀','5':'Gas','6':'Steer ▶','7':'Brake','8':'Brake','9':'RearView','*':'HUD','0':'Nitro','#':'Pause'},
-    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':48,'Shift':55,'c':49,'Enter':167},
+    boostLabel: '⚡ Nitro', boostSub: 'Space / Key 2', boostScan: 50,
+    brakeLabel: '🛑 Brake', brakeSub: 'S / Key 7', brakeScan: 55,
+    gasLabel: '🏁 Gas', gasSub: 'W / Key 5', gasScan: 53,
+    quick: [[53,'🏁 Gas','Accelerate (W / 5)'],[55,'🛑 Brake','Brake / Drift Takedown (S / 7)'],[50,'⚡ Nitro','Adrenaline Nitro (Space / 2)'],[49,'📹 Cam','Switch Camera (C / 1)'],[54,'🚨 Siren','Horn / Police Siren (E / 6)']],
+    numpad: {'1':'Camera','2':'Nitro','3':'Lights','4':'Steer ◀','5':'Gas','6':'Siren','7':'Brake','8':'Brake','9':'RearView','*':'HUD','0':'Nitro','#':'Pause'},
+    keys: {'w':53,'ArrowUp':16,'s':55,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':50,'Shift':55,'c':49,'e':54,'Enter':167},
     rows: [
-      ['Accelerate / Takedown', '<kbd>W</kbd> or <kbd>↑</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
+      ['Accelerate / Takedown', '<kbd>W</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
       ['Steer Left / Right', '<kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd>'],
-      ['Adrenaline Nitro Boost', '<kbd>Space</kbd> <span style="font-size:10px;color:#63b3ed;">(Key 0)</span>'],
-      ['Brake / Drift Corner', '<kbd>S</kbd> or <kbd>↓</kbd> (Key 7) · <kbd>C</kbd> Camera (1)']
+      ['Adrenaline Nitro Boost', '<kbd>Space</kbd> <span style="font-size:10px;color:#63b3ed;">(Key 2)</span>'],
+      ['Brake / Drift Corner', '<kbd>S</kbd> Brake (Key 7) · <kbd>C</kbd> Camera (Key 1)']
     ]
   },
   colinmcrae: {
     layout: 'racing',
-    boostLabel: '🛑 Handbrake', boostSub: 'Space / Key 0', boostScan: 48,
+    boostLabel: '🛑 Handbrake', boostSub: 'Space / Key 4', boostScan: 52,
     brakeLabel: '🔻 Brake', brakeSub: 'S / Key 7', brakeScan: 55,
     gasLabel: '🏁 Throttle', gasSub: 'W / Key 5', gasScan: 53,
-    quick: [[53,'🏁 Throttle','Accelerate (W / 5)'],[55,'🔻 Brake','Foot Brake / Reverse (S / 7)'],[48,'🛑 Handbrake','Hairpin Handbrake (Space / 0)'],[49,'⬆️ Gear +','Shift Up (E / 1)'],[51,'⬇️ Gear -','Shift Down (Q / 3)']],
-    numpad: {'1':'Gear +','2':'Up','3':'Gear -','4':'Steer ◀','5':'Throttle','6':'Steer ▶','7':'Brake','8':'Down','9':'Camera','*':'Reset','0':'Handbrake','#':'Pause'},
-    keys: {'w':53,'ArrowUp':16,'s':55,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':48,'e':49,'q':51,'c':57,'Enter':167},
+    quick: [[53,'🏁 Throttle','Accelerate (W / 5)'],[55,'🔻 Brake','Foot Brake / Reverse (S / 7)'],[52,'🛑 Handbrake','Hairpin Handbrake (Space / 4)'],[54,'⬆️ Gear +','Shift Up (E / 6)'],[50,'📹 Cam','Change Camera (C / 2)']],
+    numpad: {'1':'Info','2':'Camera','3':'RearView','4':'Handbrake','5':'Throttle','6':'Gear +','7':'Brake','8':'Gear -','9':'Reset','*':'HUD','0':'Pause','#':'Pause'},
+    keys: {'w':53,'ArrowUp':16,'s':55,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':52,'e':54,'q':56,'c':50,'r':51,'Enter':167},
     rows: [
       ['Throttle / Foot Brake', '<kbd>W</kbd> Throttle (Key 5) · <kbd>S</kbd> Brake (Key 7)'],
       ['Rally Steering', '<kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd>'],
-      ['Hairpin Handbrake', '<kbd>Space</kbd> <span style="font-size:10px;color:#fc8181;">(Key 0)</span>'],
-      ['Manual Gear Up / Down', '<kbd>E</kbd> Gear + (1) · <kbd>Q</kbd> Gear - (3) · <kbd>C</kbd> Cam (9)']
+      ['Hairpin Handbrake', '<kbd>Space</kbd> <span style="font-size:10px;color:#fc8181;">(Key 4)</span>'],
+      ['Manual Gear / Camera', '<kbd>E</kbd> Gear+ (6) · <kbd>Q</kbd> Gear- (8) · <kbd>C</kbd> Cam (2) · <kbd>R</kbd> Rear (3)']
     ]
   },
   segarally: {
@@ -1796,35 +1806,35 @@ const PER_GAME_PROFILES = {
   },
   splintercellct: {
     layout: 'quad',
-    b1: [53, '🔫 Fire/Atk', 'Shoot SC-20K / Close Attack (Space / 5)'],
-    b2: [51, '✋ Interact', 'Open Door / Hack / Grab Enemy (E / 3)'],
-    b3: [55, '🧗 Jump/Climb', 'Jump / Pipe Climb / Split-Jump (F / 7)'],
+    b1: [55, '🔫 Action/Fire', 'Fire / Interact / Grab Enemy (Space / E / 7)'],
+    b2: [53, '🧗 Jump/OK', 'Jump / Split-Jump / Confirm (F / Enter / 5)'],
+    b3: [49, '👁️ Vision', 'Night / Thermal Goggles (V / 1)'],
     b4: [48, '🥷 Crouch', 'Stealth Crouch / Sneak (C / 0)'],
-    quick: [[53,'🔫 Shoot','Fire / Non-Lethal Strike (Space / 5)'],[51,'✋ Interact','Pick Lock / Interrogate (E / 3)'],[49,'👁️ NightVis','Night / Thermal Goggles (V / 1)'],[57,'🧰 Gadgets','Select Gadget / SC-20K (Tab / 9)'],[48,'🥷 Crouch','Toggle Stealth Crouch (C / 0)']],
-    numpad: {'1':'Goggles','2':'Aim ▲','3':'Interact','4':'Move ◀','5':'Shoot','6':'Move ▶','7':'Jump/Climb','8':'Aim ▼','9':'Gadgets','*':'Whistle','0':'Crouch','#':'Opsat'},
-    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':53,'e':51,'Enter':51,'f':55,'c':48,'v':49,'Tab':57,'r':133,'m':127},
+    quick: [[55,'🔫 Action/Fire','Fire / Grab / Hack (Space / E / 7)'],[53,'🧗 Jump/OK','Jump / Climb / Confirm (F / 5)'],[49,'👁️ NightVis','Night / Thermal Goggles (V / 1)'],[57,'🧰 Gadgets','Gadgets / SC-20K (Tab / 9)'],[48,'🥷 Crouch','Stealth Crouch (C / 0)']],
+    numpad: {'1':'Goggles','2':'Cam ▲','3':'Weapon','4':'Cam ◀','5':'Jump/OK','6':'Cam ▶','7':'Action/Fire','8':'Cam ▼','9':'Gadgets','*':'Whistle','0':'Crouch','#':'Opsat'},
+    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':55,'e':55,'f':53,'Enter':53,'i':50,'j':52,'k':56,'l':54,'c':48,'v':49,'q':51,'Tab':57,'r':133,'m':127},
     rows: [
-      ['Sneak, Aim & Shimmy', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd>'],
-      ['Fire / Close-Quarters Takedown', '<kbd>Space</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
-      ['Interact / Lockpick / Grab', '<kbd>E</kbd> or <kbd>Return ↵</kbd> <span style="font-size:10px;color:#68d391;">(Key 3)</span>'],
-      ['Jump / Climb / Split-Jump', '<kbd>F</kbd> (Key 7) · <kbd>C</kbd> Stealth Crouch (Key 0)'],
-      ['Night Vision & Gadgets', '<kbd>V</kbd> Goggles (1) · <kbd>Tab</kbd> Gadgets (9) · <kbd>R</kbd> Whistle (*)']
+      ['Move Sam Fisher', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd>'],
+      ['Action / Fire / Grab / Hack', '<kbd>Space</kbd> or <kbd>E</kbd> <span style="font-size:10px;color:var(--gold);">(Key 7)</span>'],
+      ['Jump / Climb / Confirm', '<kbd>F</kbd> or <kbd>Return ↵</kbd> <span style="font-size:10px;color:#68d391;">(Key 5)</span>'],
+      ['Rotate 3D Camera', '<kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> (Keys 2/4/6/8) or drag screen'],
+      ['Vision, Crouch & Gadgets', '<kbd>V</kbd> Goggles (1) · <kbd>C</kbd> Crouch (0) · <kbd>Tab</kbd> Gadgets (9)']
     ]
   },
   splintercell: {
     layout: 'quad',
-    b1: [53, '🔫 Shoot', 'Fire Silenced Pistol (Space / 5)'],
+    b1: [53, '🔫 Shoot/OK', 'Fire Silenced Pistol / Select (Space / 5)'],
     b2: [55, '🦘 Jump', 'Jump / Wall Split-Jump (F / 7)'],
-    b3: [49, '🧰 Weapon', 'Cycle Pistol / Sticky Cam (Q / 1)'],
-    b4: [48, '🥷 Crouch', 'Crouch / Hide in Shadows (C / 0)'],
-    quick: [[53,'🔫 Shoot','Fire Silenced Pistol (Space / 5)'],[55,'🦘 Jump','Jump / Ledge Grab (F / 7)'],[49,'🧰 Gadget','Switch Gadget (Q / 1)'],[48,'🥷 Crouch','Crouch / Roll (C / 0)'],[51,'👁️ Thermal','Thermal Vision (V / 3)']],
-    numpad: {'1':'Gadget','2':'Climb ▲','3':'Thermal','4':'Sneak ◀','5':'Shoot','6':'Sneak ▶','7':'Jump','8':'Crouch ▼','9':'Reload','*':'Menu','0':'Stealth','#':'Pause'},
-    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':53,'f':55,'q':49,'c':48,'v':51,'r':57},
+    b3: [49, '🧰 Gadget', 'Cycle Pistol / Sticky Cam (Q / 1)'],
+    b4: [57, '↩️ Back/Crouch', 'Return / Stealth Crouch (C / 9)'],
+    quick: [[53,'🔫 Shoot','Fire Silenced Pistol (Space / 5)'],[55,'🦘 Jump','Jump / Ledge Grab (F / 7)'],[49,'🧰 Gadget','Switch Gadget (Q / 1)'],[51,'👁️ Thermal','Thermal Vision (V / 3)'],[57,'↩️ Return','Back / Crouch (C / 9)']],
+    numpad: {'1':'Gadget','2':'Climb ▲','3':'Thermal','4':'Sneak ◀','5':'Shoot/OK','6':'Sneak ▶','7':'Jump','8':'Crouch ▼','9':'Return','*':'Menu','0':'Stealth','#':'Pause'},
+    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':53,'Enter':53,'f':55,'q':49,'c':57,'v':51,'z':48},
     rows: [
       ['Move & Crouch in Shadows', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd>'],
-      ['Fire Silenced Pistol', '<kbd>Space</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
+      ['Fire Pistol / Confirm', '<kbd>Space</kbd> or <kbd>Return ↵</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
       ['Jump / Split-Jump', '<kbd>F</kbd> <span style="font-size:10px;color:#68d391;">(Key 7)</span>'],
-      ['Switch Gadget / Thermal', '<kbd>Q</kbd> Gadget (1) · <kbd>V</kbd> Thermal (3) · <kbd>C</kbd> Stealth (0)']
+      ['Gadget / Thermal / Return', '<kbd>Q</kbd> Gadget (1) · <kbd>V</kbd> Thermal (3) · <kbd>C</kbd> Return (9)']
     ]
   },
   theone: {
@@ -1845,18 +1855,18 @@ const PER_GAME_PROFILES = {
   },
   kingoffighters: {
     layout: 'quad',
-    b1: [53, '👊 Light P', 'Light Punch (J / 5)'],
-    b2: [49, '💥 Heavy P', 'Heavy Punch (U / 1)'],
-    b3: [55, '🦶 Light K', 'Light Kick (K / 7)'],
-    b4: [51, '⚡ Heavy K', 'Heavy Kick (I / 3)'],
-    quick: [[53,'👊 LP','Light Punch (J / 5)'],[49,'💥 HP','Heavy Punch (U / 1)'],[55,'🦶 LK','Light Kick (K / 7)'],[51,'⚡ HK','Heavy Kick (I / 3)'],[48,'🔥 Evade/MAX','Emergency Evade / Striker (Space / 0)']],
-    numpad: {'1':'Heavy P','2':'Jump ▲','3':'Heavy K','4':'Guard ◀','5':'Light P','6':'Step ▶','7':'Light K','8':'Crouch ▼','9':'Striker','*':'Taunt','0':'Evade','#':'Pause'},
-    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,'j':53,'u':49,'k':55,'i':51,' ':48,'l':57,'Enter':167},
+    b1: [52, '👊 Light P', 'Weak Punch A (J / 4)'],
+    b2: [53, '💥 Heavy P', 'Strong Punch C / Confirm (U / 5)'],
+    b3: [55, '🦶 Light K', 'Weak Kick B (K / 7)'],
+    b4: [56, '⚡ Heavy K', 'Strong Kick D (I / 8)'],
+    quick: [[52,'👊 LP','Weak Punch A (J / 4)'],[53,'💥 HP','Strong Punch C (U / 5)'],[55,'🦶 LK','Weak Kick B (K / 7)'],[56,'⚡ HK','Strong Kick D (I / 8)'],[50,'🔥 Striker','Summon Striker / Evade (L / Space / 2)']],
+    numpad: {'1':'Macro','2':'Striker','3':'Taunt','4':'Light P','5':'Heavy P','6':'Evade','7':'Light K','8':'Heavy K','9':'MAX','*':'Menu','0':'Select','#':'Pause'},
+    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,'j':52,'u':53,'k':55,'i':56,' ':54,'l':50,'Enter':53},
     rows: [
-      ['8-Way Stick & Guard Back', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd>'],
-      ['Light Punch / Heavy Punch', '<kbd>J</kbd> LP (Key 5) · <kbd>U</kbd> HP (Key 1)'],
-      ['Light Kick / Heavy Kick', '<kbd>K</kbd> LK (Key 7) · <kbd>I</kbd> HK (Key 3)'],
-      ['Evade Roll / Call Striker', '<kbd>Space</kbd> Evade (Key 0) · <kbd>L</kbd> Striker (Key 9)']
+      ['8-Way Stick & Guard Back', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd> (Slide D-Pad)'],
+      ['Weak Punch / Strong Punch', '<kbd>J</kbd> LP (Key 4) · <kbd>U</kbd> HP (Key 5)'],
+      ['Weak Kick / Strong Kick', '<kbd>K</kbd> LK (Key 7) · <kbd>I</kbd> HK (Key 8)'],
+      ['Call Striker / Evade Roll', '<kbd>L</kbd> Striker (Key 2) · <kbd>Space</kbd> Evade (Key 6)']
     ]
   },
   alienfront: {
@@ -1976,19 +1986,19 @@ const PER_GAME_PROFILES = {
   },
   wormsworldparty: {
     layout: 'quad',
-    b1: [48, '🚀 Fire(Hold)', 'Hold & Release Weapon Power (Space / 0)'],
-    b2: [53, '🦘 Jump', 'Jump / Backflip Worm (Enter / Z / 5)'],
-    b3: [55, '🎒 Arsenal', 'Open Weapons Panel (Q / Tab / 7)'],
-    b4: [49, '⏱️ Fuse', 'Grenade Fuse 1–5s / JetPack (E / 1)'],
-    quick: [[48,'🚀 Fire','Hold for Shot Power (Space / 0)'],[53,'🦘 Jump','Worm Jump / Backflip (Z / 5)'],[55,'🎒 Weapons','Weapons Arsenal (Tab / 7)'],[49,'⏱️ Fuse','Fuse Timer / Aim Mode (E / 1)'],[164,'📜 Menu','Match Options (Esc)']],
-    numpad: {'1':'Fuse/Timer','2':'Aim ▲','3':'Cam Pan','4':'Walk ◀','5':'Jump','6':'Walk ▶','7':'Arsenal','8':'Aim ▼','9':'Girder','*':'NameTags','0':'Fire(Hold)','#':'Pause'},
-    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':48,'z':53,'Enter':53,'q':55,'Tab':55,'e':49,'c':51},
+    b1: [53, '🚀 Fire (Hold)', 'Hold for Shot Power / Select (Space / 5)'],
+    b2: [55, '🦘 Jump Fwd', 'Jump Forward / Cancel (Z / 7)'],
+    b3: [52, '🎒 Weapons', 'Weapons Arsenal Panel (Tab / Q / 4)'],
+    b4: [56, '🤸 Backflip', 'Jump Up / Double-Tap Backflip (X / 8)'],
+    quick: [[53,'🚀 Fire','Hold for Shot Power / OK (Space / 5)'],[52,'🎒 Weapons','Weapons Selection Panel (Tab / 4)'],[55,'🦘 Jump Fwd','Jump Forward (Z / 7)'],[56,'🤸 Jump Up','Jump Up / Double-Tap Backflip (X / 8)'],[50,'⏱️ Fuse','Grenade Fuse 1–5s (E / 2)']],
+    numpad: {'1':'Cam ↖','2':'Fuse 1-5s','3':'Cam ↗','4':'Weapons','5':'Fire/OK','6':'Timer/Aim','7':'Jump Fwd','8':'Backflip','9':'Refocus','*':'NameTags','0':'Pause','#':'Menu'},
+    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':53,'Enter':53,'z':55,'x':56,'q':52,'Tab':52,'e':50,'c':57},
     rows: [
-      ['Walk Worm & Aim Bazooka', '<kbd>A</kbd>/<kbd>D</kbd> Walk · <kbd>W</kbd>/<kbd>S</kbd> Aim Angle'],
-      ['Fire Weapon (Hold Power)', 'Hold <kbd>Space</kbd> <span style="font-size:10px;color:#fc8181;">(Key 0)</span>'],
-      ['Jump / Backflip', '<kbd>Z</kbd> or <kbd>Return ↵</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
-      ['Open Weapons Arsenal', '<kbd>Tab</kbd> or <kbd>Q</kbd> <span style="font-size:10px;color:#68d391;">(Key 7)</span>'],
-      ['Grenade Fuse / Pan Camera', '<kbd>E</kbd> Fuse (1) · <kbd>C</kbd> Camera Pan (3)']
+      ['Walk Worm & Aim Crosshair', '<kbd>A</kbd>/<kbd>D</kbd> Walk · <kbd>W</kbd>/<kbd>S</kbd> Aim Angle'],
+      ['Fire Weapon (Hold Power)', 'Hold <kbd>Space</kbd> or <kbd>Return ↵</kbd> <span style="font-size:10px;color:#fc8181;">(Key 5)</span>'],
+      ['Jump Forward / Backflip', '<kbd>Z</kbd> Jump Fwd (Key 7) · Double-tap <kbd>X</kbd> Backflip (Key 8)'],
+      ['Weapons Panel', '<kbd>Tab</kbd> or <kbd>Q</kbd> <span style="font-size:10px;color:#68d391;">(Key 4)</span>'],
+      ['Grenade Fuse / Refocus Cam', '<kbd>E</kbd> Fuse (Key 2) · <kbd>C</kbd> Center Worm (Key 9)']
     ]
   },
   requiemofhell: {
@@ -2022,17 +2032,18 @@ const PER_GAME_PROFILES = {
   },
   theroots: {
     layout: 'quad',
-    b1: [53, '⚔️ Strike', 'Weapon Strike / Talk (Space / J / 5)'],
-    b2: [55, '✨ Magic', 'Cast Rune Magic (F / K / 7)'],
-    b3: [49, '🧪 Heal', 'Quick Healing Potion (E / 1)'],
-    b4: [51, '🛡️ Skill', 'Combat Skill / Swap Spell (R / 3)'],
-    quick: [[53,'⚔️ Strike','Weapon Attack (Space / 5)'],[55,'✨ Magic','Cast Spell (F / 7)'],[49,'🧪 Potion','Drink Health Potion (E / 1)'],[57,'🗺️ Map','Area Map (M / 9)'],[127,'🎒 Hero','Inventory & Talents (Tab / #)']],
-    numpad: {'1':'Heal','2':'Run ▲','3':'Skill','4':'Run ◀','5':'Strike','6':'Run ▶','7':'Magic','8':'Run ▼','9':'Map','*':'Quests','0':'Block','#':'Inventory'},
-    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':53,'j':53,'f':55,'k':55,'e':49,'r':51,'m':57,'Tab':127,'Shift':48},
+    b1: [55, '⚔️ Attack', 'Weapon Attack (Space / J / 7)'],
+    b2: [53, '✋ Action/OK', 'Talk / Open / Confirm (E / Enter / 5)'],
+    b3: [56, '✨ Skill 1', 'Cast Skill 1 — Hold to Charge (F / 8)'],
+    b4: [52, '🧪 HP Potion', 'Drink Health Potion (R / 4)'],
+    quick: [[55,'⚔️ Attack','Weapon Attack (Space / 7)'],[53,'✋ Action','Interact / Confirm (E / 5)'],[56,'✨ Skill 1','Skill 1 — Hold to Charge (F / 8)'],[57,'🔥 Skill 2','Skill 2 — Hold to Charge (K / 9)'],[50,'🎒 Hero','Inventory, Armor & Skills (Tab / 2)']],
+    numpad: {'1':'Quests','2':'Inventory','3':'Map','4':'HP Potion','5':'Action/OK','6':'AP Potion','7':'Attack','8':'Skill 1','9':'Skill 2','*':'Menu','0':'Cancel','#':'Pause'},
+    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':55,'j':55,'e':53,'Enter':53,'f':56,'k':57,'r':52,'t':54,'m':51,'Tab':50,'q':48},
     rows: [
       ['Move Hero Across Realms', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd>'],
-      ['Weapon Strike / Magic', '<kbd>Space</kbd> Strike (5) · <kbd>F</kbd> Magic (7)'],
-      ['Potions, Skills & Inventory', '<kbd>E</kbd> Heal (1) · <kbd>R</kbd> Skill (3) · <kbd>Tab</kbd> Inv (#)']
+      ['Attack / Action & Talk', '<kbd>Space</kbd> Attack (Key 7) · <kbd>E</kbd> Action/Confirm (Key 5)'],
+      ['Skills 1 & 2 (Hold to Charge)', '<kbd>F</kbd> Skill 1 (Key 8) · <kbd>K</kbd> Skill 2 (Key 9)'],
+      ['Potions & Inventory', '<kbd>R</kbd> HP (4) · <kbd>T</kbd> AP (6) · <kbd>Tab</kbd> Inventory (Key 2)']
     ]
   },
   warhammer: {
@@ -2098,16 +2109,16 @@ const PER_GAME_PROFILES = {
   },
   civilization: {
     layout: 'dual',
-    b1: [53, '🏛️ Select', 'Move Unit / Open City / Confirm (Space / 5)'],
-    b2: [55, '📜 Advisor', 'Advisors / Cancel / Wait (Q / 7)'],
-    quick: [[53,'🏛️ Select','Select Unit / Open City (Space / 5)'],[49,'🏗️ Build','Found City / Fortify / Road (B / 1)'],[51,'👥 NextUnit','Next Active Unit (Tab / 3)'],[57,'🔬 Science','Tech & Advisors (T / 9)'],[127,'⏭️ EndTurn','End Civilization Turn (#)']],
-    numpad: {'1':'Build/Fort','2':'North ▲','3':'Next Unit','4':'West ◀','5':'Select/City','6':'East ▶','7':'Advisor','8':'South ▼','9':'Science','*':'Diplomacy','0':'Wait','#':'End Turn'},
-    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':53,'Enter':53,'q':55,'b':49,'Tab':51,'t':57,'m':48},
+    b1: [53, '🏛️ Select/City', 'Select Unit / Open City / Double-Tap Terrain (Space / 5)'],
+    b2: [48, '🔄 Unit/City', 'Toggle Unit vs City Cursor Mode (Tab / 0)'],
+    quick: [[53,'🏛️ Select','Select Unit / Open City (Space / 5)'],[48,'🔄 Mode','Units vs City Cursor Mode (Tab / 0)'],[49,'🏗️ Build','Found City / Orders (B / 1)'],[55,'📜 Advisor','Advisors / Close (Q / 7)'],[127,'⏭️ EndTurn','End Civilization Turn (#)']],
+    numpad: {'1':'Build/Fort','2':'North ▲','3':'Next Unit','4':'West ◀','5':'Select/City','6':'East ▶','7':'Advisor','8':'South ▼','9':'Science','*':'Diplomacy','0':'Unit/City','#':'End Turn'},
+    keys: {'w':16,'ArrowUp':16,'s':17,'ArrowDown':17,'a':14,'ArrowLeft':14,'d':15,'ArrowRight':15,' ':53,'Enter':53,'Tab':48,'m':48,'q':55,'b':49,'t':57},
     rows: [
-      ['Move Unit / Map Cursor (8-Way)', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or Keypad <kbd>1–9</kbd>'],
-      ['Open City / Confirm Action', '<kbd>Space</kbd> or <kbd>Return ↵</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
-      ['Found City / Next Unit', '<kbd>B</kbd> Build/Orders (1) · <kbd>Tab</kbd> Next Unit (3)'],
-      ['Advisors / End Turn', '<kbd>T</kbd> Science (9) · <kbd>#</kbd> End Turn']
+      ['Move Unit / Map Cursor', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd>'],
+      ['Select Unit / Open City', '<kbd>Space</kbd> or <kbd>Return ↵</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5 · 2× Terrain Info)</span>'],
+      ['Unit vs City Cursor Mode', '<kbd>Tab</kbd> or <kbd>0</kbd> <span style="font-size:10px;color:#68d391;">(Key 0)</span>'],
+      ['Build / Advisors / End Turn', '<kbd>B</kbd> Orders (1) · <kbd>Q</kbd> Advisor (7) · <kbd>#</kbd> End Turn']
     ]
   },
   catan: {
@@ -2170,7 +2181,8 @@ function updateControlsTable(game) {
     rows.push(['3D Mouse Look', '<kbd>Mouse Move</kbd> <span style="font-size:10px;color:var(--gold);">(360° Aim & Turn · Esc to free)</span>']);
   }
   for (const r of prof.rows) rows.push(r);
-  rows.push(['System Softkeys & Keypad', '<kbd>Esc</kbd> Left Softkey · <kbd>F2</kbd> Right · <kbd>0–9 * #</kbd>']);
+  rows.push(['Softkeys & Keypad', '<kbd>Esc</kbd> L-Soft · <kbd>Backspace</kbd>/<kbd>F2</kbd> R-Soft · <kbd>0–9 * #</kbd>']);
+  rows.push(['Mobile & Overlay HUD', 'Tap <strong>🕹️ Overlay</strong> or rotate phone for full-screen thumb pads']);
 
   for (const [action, keys] of rows) {
     const tr = document.createElement('tr');
@@ -2178,21 +2190,26 @@ function updateControlsTable(game) {
     tbody.appendChild(tr);
   }
 
-  // Update Vintage N-Gage Numpad labels dynamically for this exact game!
-  const numpadGrid = $('numpad-grid');
-  if (numpadGrid && prof.numpad) {
+  // Update both Docked and Floating N-Gage Numpad labels dynamically for this exact game!
+  if (prof.numpad) {
     const order = [
       ['49','1'], ['50','2'], ['51','3'],
       ['52','4'], ['53','5'], ['54','6'],
       ['55','7'], ['56','8'], ['57','9'],
       ['133','*'], ['48','0'], ['127','#']
     ];
-    numpadGrid.innerHTML = order.map(([scan, key]) => {
+    const markup = order.map(([scan, key]) => {
       const tag = prof.numpad[key] || '';
       const isPrimary = key === '5';
       return `<button data-scan="${scan}" class="${isPrimary ? 'active' : ''}"><span class="num-val">${key}</span><span class="num-tag">${tag}</span></button>`;
     }).join('');
-    bindPointerButtons(numpadGrid);
+    for (const gridId of ['numpad-grid', 'floating-numpad-grid']) {
+      const gridEl = $(gridId);
+      if (gridEl) {
+        gridEl.innerHTML = markup;
+        bindPointerButtons(gridEl);
+      }
+    }
   }
 }
 
@@ -2213,27 +2230,30 @@ function updateControlsDeck(game) {
 
   if (prof.layout === 'pinball') {
     deck.innerHTML = `
-      <div class="flipper-deck">
-        <button data-scan="52" class="flipper-btn flipper-left" title="Left Flipper (A / Left Shift / ←)">
-          <span>◀ LEFT FLIPPER</span>
-          <span class="flipper-sub">Key 4 · Shift · A · ◀</span>
-        </button>
-        <div class="flipper-center">
-          <button data-scan="53" class="plunger-btn" title="Launch Ball / Plunger (Space / ↓)">
-            🚀 LAUNCH BALL
-          </button>
-          <button data-scan="50" class="nudge-btn" title="Table Nudge (W / ↑)">
-            ⬆ NUDGE TILT
+      <div class="controls-deck-inner">
+        <div class="deck-wing deck-left flipper-wing">
+          <div class="flipper-top-row">
+            <button data-scan="16" class="nudge-btn" title="Nudge Table Up (W / ↑)">⬆ NUDGE</button>
+          </div>
+          <button data-scan="14" class="flipper-btn flipper-left" title="Left Flipper (A / Left Shift / ←)">
+            <span>◀ LEFT FLIPPER</span>
+            <span class="flipper-sub">D-Pad ◀ · A · Shift</span>
           </button>
         </div>
-        <button data-scan="54" class="flipper-btn flipper-right" title="Right Flipper (D / Right Shift / →)">
-          <span>RIGHT FLIPPER ▶</span>
-          <span class="flipper-sub">Key 6 · Shift · D · ▶</span>
-        </button>
+        <div class="deck-wing deck-right flipper-wing">
+          <div class="flipper-top-row">
+            <button data-scan="17" class="plunger-btn" title="Pull Plunger / Launch (↓ / S)">🚀 LAUNCH</button>
+            <button data-scan="57" class="nudge-btn" title="Hold Key 9 + D-Pad for Power-Up (E / 9)">⚡ POWER</button>
+          </div>
+          <button data-scan="53" class="flipper-btn flipper-right" title="Right Flipper / Select (D / Right Shift / → / Key 5)">
+            <span>RIGHT FLIPPER ▶</span>
+            <span class="flipper-sub">Key 5 · D · Shift</span>
+          </button>
+        </div>
       </div>`;
   } else if (prof.layout === 'racing') {
     deck.innerHTML = `
-      <div class="racing-deck">
+      <div class="controls-deck-inner">
         <div class="deck-wing deck-left">
           <div class="dpad" aria-label="Steering D-Pad">
             <span></span><button data-scan="16" aria-label="Up">▲</button><span></span>
@@ -2243,19 +2263,21 @@ function updateControlsDeck(game) {
             <span></span><button data-scan="17" aria-label="Down">▼</button><span></span>
           </div>
         </div>
-        <div class="racing-pedals">
-          <button data-scan="${prof.boostScan}" class="pedal-btn nitro-btn" title="${prof.boostLabel} (${prof.boostSub})">
-            ${prof.boostLabel}
-            <span style="font-size:9px;opacity:0.85;">${prof.boostSub}</span>
-          </button>
-          <button data-scan="${prof.brakeScan}" class="pedal-btn pedal-brake" title="${prof.brakeLabel} (${prof.brakeSub})">
-            ${prof.brakeLabel}
-            <span style="font-size:9px;opacity:0.85;">${prof.brakeSub}</span>
-          </button>
-          <button data-scan="${prof.gasScan}" class="pedal-btn pedal-gas" title="${prof.gasLabel} (${prof.gasSub})">
-            ${prof.gasLabel}
-            <span style="font-size:9px;opacity:0.85;">${prof.gasSub}</span>
-          </button>
+        <div class="deck-wing deck-right">
+          <div class="racing-pedals">
+            <button data-scan="${prof.boostScan}" class="pedal-btn nitro-btn" title="${prof.boostLabel} (${prof.boostSub})">
+              ${prof.boostLabel}
+              <span style="font-size:9px;opacity:0.85;">${prof.boostSub}</span>
+            </button>
+            <button data-scan="${prof.brakeScan}" class="pedal-btn pedal-brake" title="${prof.brakeLabel} (${prof.brakeSub})">
+              ${prof.brakeLabel}
+              <span style="font-size:9px;opacity:0.85;">${prof.brakeSub}</span>
+            </button>
+            <button data-scan="${prof.gasScan}" class="pedal-btn pedal-gas" title="${prof.gasLabel} (${prof.gasSub})">
+              ${prof.gasLabel}
+              <span style="font-size:9px;opacity:0.85;">${prof.gasSub}</span>
+            </button>
+          </div>
         </div>
       </div>`;
   } else if (prof.layout === 'fps3d') {
@@ -2263,7 +2285,7 @@ function updateControlsDeck(game) {
     const [sScan, sLbl, sTip] = prof.secondary;
     const [tScan, tLbl, tTip] = prof.tertiary;
     deck.innerHTML = `
-      <div class="controls-deck-inner" style="display:flex;justify-content:space-between;width:100%;align-items:flex-start;">
+      <div class="controls-deck-inner">
         <div class="deck-wing deck-left">
           <div class="dpad" aria-label="Directional pad">
             <span></span><button data-scan="16" aria-label="Move Forward">▲</button><span></span>
@@ -2276,8 +2298,8 @@ function updateControlsDeck(game) {
         <div class="deck-wing deck-right">
           <div class="action-grid">
             <div class="action-row">
-              <button data-scan="14" class="cam-btn" title="Turn Left (← / J / Mouse)">↺ Turn L</button>
-              <button data-scan="15" class="cam-btn" title="Turn Right (→ / L / Mouse)">↻ Turn R</button>
+              <button data-scan="14" class="cam-btn" title="Turn Left (← / J / Drag Screen)">↺ Turn L</button>
+              <button data-scan="15" class="cam-btn" title="Turn Right (→ / L / Drag Screen)">↻ Turn R</button>
             </div>
             <div class="action-row primary-actions">
               <button data-scan="${pScan}" class="big-action-btn btn-attack" title="${pTip}">${pLbl}</button>
@@ -2294,7 +2316,7 @@ function updateControlsDeck(game) {
   } else if (prof.layout === 'quad') {
     const [s1, l1, t1] = prof.b1, [s2, l2, t2] = prof.b2, [s3, l3, t3] = prof.b3, [s4, l4, t4] = prof.b4;
     deck.innerHTML = `
-      <div class="controls-deck-inner" style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+      <div class="controls-deck-inner">
         <div class="deck-wing deck-left">
           <div class="dpad" aria-label="Directional pad">
             <span></span><button data-scan="16" aria-label="Up">▲</button><span></span>
@@ -2304,21 +2326,23 @@ function updateControlsDeck(game) {
             <span></span><button data-scan="17" aria-label="Down">▼</button><span></span>
           </div>
         </div>
-        <div class="action-grid" style="display:flex;flex-direction:column;gap:8px;">
-          <div class="action-row primary-actions">
-            <button data-scan="${s1}" class="big-action-btn btn-attack" title="${t1}">${l1}</button>
-            <button data-scan="${s2}" class="big-action-btn btn-interact" title="${t2}">${l2}</button>
-          </div>
-          <div class="action-row primary-actions">
-            <button data-scan="${s3}" class="big-action-btn btn-magic" title="${t3}">${l3}</button>
-            <button data-scan="${s4}" class="big-action-btn" style="background:#26334d;color:#e2e8f0;border:1px solid rgba(255,255,255,0.14);" title="${t4}">${l4}</button>
+        <div class="deck-wing deck-right">
+          <div class="action-grid" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="action-row primary-actions">
+              <button data-scan="${s1}" class="big-action-btn btn-attack" title="${t1}">${l1}</button>
+              <button data-scan="${s2}" class="big-action-btn btn-interact" title="${t2}">${l2}</button>
+            </div>
+            <div class="action-row primary-actions">
+              <button data-scan="${s3}" class="big-action-btn btn-magic" title="${t3}">${l3}</button>
+              <button data-scan="${s4}" class="big-action-btn" style="background:#26334d;color:#e2e8f0;border:1px solid rgba(255,255,255,0.14);" title="${t4}">${l4}</button>
+            </div>
           </div>
         </div>
       </div>`;
   } else {
     const [s1, l1, t1] = prof.b1, [s2, l2, t2] = prof.b2;
     deck.innerHTML = `
-      <div class="controls-deck-inner" style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+      <div class="controls-deck-inner">
         <div class="deck-wing deck-left">
           <div class="dpad" aria-label="Directional pad">
             <span></span><button data-scan="16" aria-label="Up">▲</button><span></span>
@@ -2328,14 +2352,17 @@ function updateControlsDeck(game) {
             <span></span><button data-scan="17" aria-label="Down">▼</button><span></span>
           </div>
         </div>
-        <div class="action-grid" style="display:flex;gap:12px;align-items:center;">
-          <button data-scan="${s1}" class="big-action-btn btn-attack" style="min-width:96px;min-height:70px;border-radius:14px;" title="${t1}">${l1}</button>
-          <button data-scan="${s2}" class="big-action-btn btn-magic" style="min-width:96px;min-height:70px;border-radius:14px;" title="${t2}">${l2}</button>
+        <div class="deck-wing deck-right">
+          <div class="action-grid" style="display:flex;gap:10px;align-items:center;">
+            <button data-scan="${s1}" class="big-action-btn btn-attack" style="min-width:86px;min-height:66px;border-radius:14px;" title="${t1}">${l1}</button>
+            <button data-scan="${s2}" class="big-action-btn btn-magic" style="min-width:86px;min-height:66px;border-radius:14px;" title="${t2}">${l2}</button>
+          </div>
         </div>
       </div>`;
   }
 
   bindPointerButtons(deck);
+  bindSlideDpads(deck);
 }
 
 function initLibrary() {
@@ -2344,6 +2371,7 @@ function initLibrary() {
   const closeBtn = $('library-close');
   const openBtn = $('library-btn');
   const headerOpenBtn = $('header-library-btn');
+  const hudOpenBtn = $('hud-library-btn');
   const searchInput = $('library-search');
   const genresContainer = $('library-genres');
   const grid = $('library-grid');
@@ -2354,13 +2382,20 @@ function initLibrary() {
   let activeGenre = 'all';
   let searchTerm = '';
 
-  function openLibrary() {
+  async function openLibrary() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+      } catch {}
+    }
     modal.hidden = false;
     document.body.classList.add('modal-open');
     if (searchInput) {
       searchInput.value = '';
       searchTerm = '';
-      setTimeout(() => searchInput.focus(), 100);
+      const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      if (!isTouch) setTimeout(() => searchInput.focus(), 100);
     }
     renderGrid();
   }
@@ -2372,6 +2407,7 @@ function initLibrary() {
 
   if (openBtn) openBtn.onclick = openLibrary;
   if (headerOpenBtn) headerOpenBtn.onclick = openLibrary;
+  if (hudOpenBtn) hudOpenBtn.onclick = openLibrary;
   if (closeBtn) closeBtn.onclick = closeLibrary;
   if (backdrop) backdrop.onclick = closeLibrary;
 
@@ -2525,7 +2561,7 @@ async function boot() {
   mod = await factory({
     canvas: $('canvas'),
     noInitialRun: true,
-    locateFile: name => name + '?v=29',
+    locateFile: name => name + '?v=30',
     print: log,
     printErr: log,
     onAbort: why => fail(new Error(String(why)))
@@ -2564,13 +2600,13 @@ async function boot() {
 
   // 1. Download & Extract N-Gage System ROM
   progress(35, 'Loading N-Gage System ROM…');
-  const sysResp = await fetch('system.zip.gz?v=29');
+  const sysResp = await fetch('system.zip.gz?v=30');
   if (!sysResp.ok || !sysResp.body) throw new Error('The N-Gage system ROM download failed. Reload to retry.');
   extract(new Uint8Array(await new Response(sysResp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), true);
 
   // 2. Download & Extract Selected Game Package
   progress(55, `Loading ${currentGame.title}…`);
-  const gameResp = await fetch(currentGame.package + '?v=29');
+  const gameResp = await fetch(currentGame.package + '?v=30');
   if (!gameResp.ok || !gameResp.body) throw new Error(`Game data download failed for ${currentGame.title}. Reload to retry.`);
   extract(new Uint8Array(await new Response(gameResp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), false);
 
@@ -2667,12 +2703,14 @@ function setPaused(shouldPause) {
     releaseKeys();
     exitMouseLock();
     if ($('pause')) { $('pause').textContent = 'Resume'; $('pause').classList.add('active'); }
+    if ($('hud-pause-btn')) { $('hud-pause-btn').textContent = '▶️'; $('hud-pause-btn').classList.add('active'); }
     if ($('status')) $('status').textContent = 'Paused';
     if ($('pause-overlay')) $('pause-overlay').hidden = false;
   } else {
     unlockAudio();
     call('wasm_resume');
     if ($('pause')) { $('pause').textContent = 'Pause'; $('pause').classList.remove('active'); }
+    if ($('hud-pause-btn')) { $('hud-pause-btn').textContent = '⏸'; $('hud-pause-btn').classList.remove('active'); }
     if ($('status')) $('status').textContent = 'Running';
     if ($('pause-overlay')) $('pause-overlay').hidden = true;
     $('canvas')?.focus({preventScroll:true});
@@ -2747,12 +2785,13 @@ function getScanCodeForKeyEvent(e) {
   if (map[k] !== undefined) return map[k];
   if (k.length === 1 && map[k.toLowerCase()] !== undefined) return map[k.toLowerCase()];
 
-  // Universal arrow-key fallbacks
+  // Universal arrow-key & softkey fallbacks
   if (k === 'ArrowUp') return 16;
   if (k === 'ArrowDown') return 17;
   if (k === 'ArrowLeft') return 14;
   if (k === 'ArrowRight') return 15;
   if (k === 'Enter') return 167;
+  if (k === 'Backspace') return 165;
   return null;
 }
 
@@ -2978,17 +3017,158 @@ if ($('mouselook')) {
   };
 }
 
+function vibrateTap(ms = 8) {
+  try {
+    if (navigator.vibrate) navigator.vibrate(ms);
+  } catch {}
+}
+
 if ($('canvas')) {
-  $('canvas').addEventListener('click', () => {
+  $('canvas').addEventListener('click', e => {
     if (!running || paused) return;
+    if (e.pointerType === 'touch') return;
     if (currentGame?.hasMouseLook && !isMouseLocked()) {
       requestMouseLock();
     }
   });
 }
 
+// Touch-Drag 3D Aim / Camera Look on Canvas for Mobile FPS & 3D Stealth Games
+(function initCanvasTouchControls() {
+  const canvas = $('canvas');
+  if (!canvas) return;
+  let touchId = null;
+  let lastX = 0, lastY = 0, totalMove = 0, touchDownAt = 0;
+  let accumX = 0, accumY = 0, animId = null, lastStep = performance.now();
+
+  function getTouchLookScans() {
+    if (!currentGame) return null;
+    if (currentGame.hasMouseLook) return { left: 14, right: 15, up: 50, down: 56 };
+    if (currentGame.id === 'ghostrecon') return { left: 14, right: 15, up: null, down: null };
+    if (currentGame.id === 'splintercellct') return { left: 52, right: 54, up: 50, down: 56 };
+    return null;
+  }
+
+  function releaseTouchLook() {
+    for (const dir of ['left', 'right', 'up', 'down']) keyUp('touchlook:' + dir, true);
+    accumX = 0;
+    accumY = 0;
+    if (animId) {
+      cancelAnimationFrame(animId);
+      animId = null;
+    }
+  }
+
+  function stepTouchLook() {
+    const scans = getTouchLookScans();
+    if (!scans || !running || paused) {
+      releaseTouchLook();
+      return;
+    }
+    const now = performance.now();
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastStep) / 1000));
+    lastStep = now;
+    const cfg = LOOK_SPEED_PRESETS[currentLookSpeed] || LOOK_SPEED_PRESETS['2x'];
+
+    if (scans.right && accumX > THRESHOLD) {
+      keyDown(scans.right, 'touchlook:right');
+      keyUp('touchlook:left', true);
+      accumX = Math.max(0, accumX - (cfg.drainBase + accumX * cfg.drainFactor) * dt);
+    } else if (scans.left && accumX < -THRESHOLD) {
+      keyDown(scans.left, 'touchlook:left');
+      keyUp('touchlook:right', true);
+      accumX = Math.min(0, accumX + (cfg.drainBase + (-accumX) * cfg.drainFactor) * dt);
+    } else {
+      keyUp('touchlook:right');
+      keyUp('touchlook:left');
+      accumX = 0;
+    }
+
+    if (scans.up && accumY < -THRESHOLD) {
+      keyDown(scans.up, 'touchlook:up');
+      keyUp('touchlook:down', true);
+      accumY = Math.min(0, accumY + (cfg.drainBase + (-accumY) * cfg.drainFactor) * dt);
+    } else if (scans.down && accumY > THRESHOLD) {
+      keyDown(scans.down, 'touchlook:down');
+      keyUp('touchlook:up', true);
+      accumY = Math.max(0, accumY - (cfg.drainBase + accumY * cfg.drainFactor) * dt);
+    } else {
+      keyUp('touchlook:up');
+      keyUp('touchlook:down');
+      accumY = 0;
+    }
+
+    if (touchId !== null || Math.abs(accumX) > THRESHOLD || Math.abs(accumY) > THRESHOLD) {
+      animId = requestAnimationFrame(stepTouchLook);
+    } else {
+      animId = null;
+    }
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || !running || paused) return;
+    unlockAudio();
+    if ($('touchlook-hint')) $('touchlook-hint').hidden = true;
+    if (currentGame?.id === 'virtuacop') {
+      e.preventDefault();
+      vibrateTap(10);
+      keyDown(53, 'canvas:vcop:' + e.pointerId);
+      setTimeout(() => keyUp('canvas:vcop:' + e.pointerId), 100);
+      return;
+    }
+    const scans = getTouchLookScans();
+    if (!scans || touchId !== null) return;
+    e.preventDefault();
+    touchId = e.pointerId;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    totalMove = 0;
+    touchDownAt = performance.now();
+    try { canvas.setPointerCapture(e.pointerId); } catch {}
+    lastStep = performance.now();
+    if (!animId) animId = requestAnimationFrame(stepTouchLook);
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerId !== touchId || !running || paused) return;
+    e.preventDefault();
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    totalMove += Math.hypot(dx, dy);
+    const cfg = LOOK_SPEED_PRESETS[currentLookSpeed] || LOOK_SPEED_PRESETS['2x'];
+    accumX = Math.max(-cfg.maxCap, Math.min(cfg.maxCap, accumX + dx * cfg.sens * 1.45));
+    accumY = Math.max(-cfg.maxCap * 0.75, Math.min(cfg.maxCap * 0.75, accumY + dy * cfg.sens * 1.35));
+    if (!animId) {
+      lastStep = performance.now();
+      animId = requestAnimationFrame(stepTouchLook);
+    }
+  });
+
+  const endTouch = e => {
+    if (e.pointerId !== touchId) return;
+    const quickTap = totalMove < 10 && (performance.now() - touchDownAt) < 220;
+    touchId = null;
+    if (quickTap && currentGame?.hasMouseLook) {
+      const prof = getGameProfile(currentGame);
+      const pScan = prof.primary ? prof.primary[0] : 53;
+      vibrateTap(8);
+      keyDown(pScan, 'canvas:tapfire');
+      setTimeout(() => keyUp('canvas:tapfire'), 100);
+    }
+  };
+  canvas.addEventListener('pointerup', endTouch);
+  canvas.addEventListener('pointercancel', endTouch);
+  canvas.addEventListener('lostpointercapture', endTouch);
+})();
+
 function bindPointerButtons(container = document) {
   container.querySelectorAll('[data-scan]').forEach(button => {
+    if (button.closest('.dpad')) {
+      button.disabled = !running;
+      return;
+    }
     if (button.dataset.bound) return;
     button.dataset.bound = 'true';
     button.disabled = !running;
@@ -2996,8 +3176,9 @@ function bindPointerButtons(container = document) {
     if (!scan) return;
 
     const activePointers = new Set();
-    const press = (pointerId) => {
+    const press = (pointerId, pointerType) => {
       unlockAudio();
+      if (pointerType === 'touch') vibrateTap(8);
       activePointers.add(pointerId);
       keyDown(scan, 'btn:' + scan + ':' + pointerId);
       button.classList.add('pressed');
@@ -3011,7 +3192,7 @@ function bindPointerButtons(container = document) {
     button.addEventListener('pointerdown', e => {
       e.preventDefault();
       try { button.setPointerCapture(e.pointerId); } catch {}
-      press(e.pointerId);
+      press(e.pointerId, e.pointerType);
     });
     button.addEventListener('pointerup', e => { e.preventDefault(); release(e.pointerId); });
     button.addEventListener('pointercancel', e => { e.preventDefault(); release(e.pointerId); });
@@ -3023,40 +3204,183 @@ function bindPointerButtons(container = document) {
   });
 }
 
-bindPointerButtons(document);
+// Ergonomic 8-Way Multi-Touch Slide D-Pad (supports smooth thumb sliding & diagonals)
+function bindSlideDpads(container = document) {
+  container.querySelectorAll('.dpad').forEach(dpad => {
+    if (dpad.dataset.slideBound) return;
+    dpad.dataset.slideBound = 'true';
 
-if ($('pause')) {
-  $('pause').onclick = () => setPaused(!paused);
+    const btns = [...dpad.querySelectorAll('button[data-scan]')];
+    btns.forEach(b => { b.disabled = !running; });
+    if (btns.length < 5) return;
+    const [upBtn, leftBtn, okBtn, rightBtn, downBtn] = btns;
+    const dirMap = {
+      up: { scan: Number(upBtn.dataset.scan), btn: upBtn },
+      left: { scan: Number(leftBtn.dataset.scan), btn: leftBtn },
+      ok: { scan: Number(okBtn.dataset.scan), btn: okBtn },
+      right: { scan: Number(rightBtn.dataset.scan), btn: rightBtn },
+      down: { scan: Number(downBtn.dataset.scan), btn: downBtn }
+    };
+
+    let activePid = null;
+    let activeDirs = new Set();
+
+    function applyDirs(nextDirs, isTouch) {
+      for (const d of activeDirs) {
+        if (!nextDirs.has(d)) {
+          keyUp('dpad:' + d);
+          dirMap[d].btn.classList.remove('pressed');
+        }
+      }
+      for (const d of nextDirs) {
+        if (!activeDirs.has(d)) {
+          if (isTouch) vibrateTap(6);
+          keyDown(dirMap[d].scan, 'dpad:' + d);
+          dirMap[d].btn.classList.add('pressed');
+        }
+      }
+      activeDirs = nextDirs;
+    }
+
+    function computeDirs(clientX, clientY, isInitialDown) {
+      const rect = dpad.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const nx = (clientX - cx) / (rect.width / 2 || 1);
+      const ny = (clientY - cy) / (rect.height / 2 || 1);
+      const dist = Math.hypot(nx, ny);
+      const next = new Set();
+
+      if (dist < 0.28) {
+        if (isInitialDown) next.add('ok');
+        return next;
+      }
+
+      const cardinalOnly = currentGame && ['puyopop', 'puzzlebobble', 'snakes'].includes(currentGame.id);
+      if (cardinalOnly) {
+        if (Math.abs(nx) >= Math.abs(ny)) next.add(nx < 0 ? 'left' : 'right');
+        else next.add(ny < 0 ? 'up' : 'down');
+        return next;
+      }
+
+      const ux = nx / dist;
+      const uy = ny / dist;
+      // 8-way 45-degree sectors (sin(22.5°) = 0.3827)
+      if (ux > 0.382) next.add('right');
+      else if (ux < -0.382) next.add('left');
+      if (uy > 0.382) next.add('down');
+      else if (uy < -0.382) next.add('up');
+      return next;
+    }
+
+    dpad.addEventListener('pointerdown', e => {
+      if (activePid !== null) return;
+      e.preventDefault();
+      unlockAudio();
+      activePid = e.pointerId;
+      try { dpad.setPointerCapture(e.pointerId); } catch {}
+      applyDirs(computeDirs(e.clientX, e.clientY, true), e.pointerType === 'touch');
+    });
+
+    dpad.addEventListener('pointermove', e => {
+      if (e.pointerId !== activePid) return;
+      e.preventDefault();
+      // Preserve center OK press only if finger stays inside center button; otherwise slide smoothly into directions
+      const next = computeDirs(e.clientX, e.clientY, activeDirs.has('ok'));
+      applyDirs(next, e.pointerType === 'touch');
+    });
+
+    const clearPad = e => {
+      if (e.pointerId !== activePid) return;
+      activePid = null;
+      applyDirs(new Set(), false);
+    };
+    dpad.addEventListener('pointerup', clearPad);
+    dpad.addEventListener('pointercancel', clearPad);
+    dpad.addEventListener('lostpointercapture', clearPad);
+    dpad.addEventListener('contextmenu', e => e.preventDefault());
+  });
 }
 
-if ($('sound')) {
-  $('sound').onclick = () => {
-    muted = !muted;
-    unlockAudio();
-    call('wasm_set_volume', null, ['number'], [muted ? 0 : 100]);
+bindPointerButtons(document);
+bindSlideDpads(document);
+
+function toggleMute() {
+  if (!running) return;
+  muted = !muted;
+  unlockAudio();
+  call('wasm_set_volume', null, ['number'], [muted ? 0 : 100]);
+  if ($('sound')) {
     $('sound').textContent = muted ? 'Unmute' : 'Mute';
     $('sound').setAttribute('aria-pressed', String(muted));
+  }
+  if ($('hud-sound-btn')) {
+    $('hud-sound-btn').textContent = muted ? '🔇' : '🔊';
+    $('hud-sound-btn').classList.toggle('active', muted);
+  }
+}
+
+if ($('pause')) $('pause').onclick = () => setPaused(!paused);
+if ($('hud-pause-btn')) $('hud-pause-btn').onclick = () => setPaused(!paused);
+if ($('sound')) $('sound').onclick = toggleMute;
+if ($('hud-sound-btn')) $('hud-sound-btn').onclick = toggleMute;
+
+function setOverlayHud(enabled) {
+  document.body.classList.toggle('overlay-hud', enabled);
+  if (!enabled) document.body.classList.remove('mobile-fullscreen');
+  if ($('overlay-toggle')) $('overlay-toggle').classList.toggle('active', enabled);
+  if (!enabled && $('floating-numpad-popover')) $('floating-numpad-popover').hidden = true;
+  window.scrollTo(0, 0);
+  $('canvas')?.focus({preventScroll:true});
+}
+
+if ($('overlay-toggle')) {
+  $('overlay-toggle').onclick = () => {
+    setOverlayHud(!document.body.classList.contains('overlay-hud'));
   };
 }
 
+if ($('hud-exit-overlay-btn')) {
+  $('hud-exit-overlay-btn').onclick = async () => {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+      } catch {}
+    }
+    setOverlayHud(false);
+  };
+}
+
+function toggleFloatingKeypad() {
+  const pop = $('floating-numpad-popover');
+  if (!pop) return;
+  pop.hidden = !pop.hidden;
+}
+
+if ($('bezel-keypad-btn')) $('bezel-keypad-btn').onclick = toggleFloatingKeypad;
+if ($('hud-keypad-btn')) $('hud-keypad-btn').onclick = toggleFloatingKeypad;
+if ($('floating-numpad-close')) $('floating-numpad-close').onclick = () => {
+  if ($('floating-numpad-popover')) $('floating-numpad-popover').hidden = true;
+};
+
 if ($('fullscreen')) {
   $('fullscreen').onclick = async () => {
+    const card = $('player-card') || $('stage');
     try {
       if (document.fullscreenElement || document.webkitFullscreenElement) {
         if (document.exitFullscreen) await document.exitFullscreen();
         else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
-        document.body.classList.remove('mobile-fullscreen');
-      } else if ($('stage') && ($('stage').requestFullscreen || $('stage').webkitRequestFullscreen)) {
-        if ($('stage').requestFullscreen) await $('stage').requestFullscreen();
-        else if ($('stage').webkitRequestFullscreen) await $('stage').webkitRequestFullscreen();
+        setOverlayHud(false);
+      } else if (card && (card.requestFullscreen || card.webkitRequestFullscreen)) {
+        if (card.requestFullscreen) await card.requestFullscreen();
+        else if (card.webkitRequestFullscreen) await card.webkitRequestFullscreen();
       } else {
-        document.body.classList.toggle('mobile-fullscreen');
-        window.scrollTo(0, 0);
+        setOverlayHud(!document.body.classList.contains('overlay-hud'));
       }
       $('canvas')?.focus({preventScroll:true});
     } catch {
-      document.body.classList.toggle('mobile-fullscreen');
-      window.scrollTo(0, 0);
+      setOverlayHud(!document.body.classList.contains('overlay-hud'));
     }
   };
 }

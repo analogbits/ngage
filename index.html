@@ -37,8 +37,8 @@
       document.write('<script src="coi-serviceworker.js"><\/script>');
     }
   </script>
-  <link rel="stylesheet" href="player.css?v=29">
-  <script src="player.js?v=29" defer></script>
+  <link rel="stylesheet" href="player.css?v=30">
+  <script src="player.js?v=30" defer></script>
 </head>
 <body>
   <header>
@@ -63,24 +63,66 @@
 
     <div class="main-grid">
       <!-- Left Column: Handheld Player & Controls Deck -->
-      <section class="player-card" aria-label="N-Gage Player">
+      <section class="player-card" id="player-card" aria-label="N-Gage Player">
         
         <!-- Screen Stage -->
         <div class="screen-stage" id="stage">
-          <div class="canvas-wrapper">
-            <canvas id="canvas" class="scale-3x filter-sharp" width="176" height="208" tabindex="0" aria-label="N-Gage Display"></canvas>
-            <div class="crt-scanlines" id="crt-overlay" hidden></div>
-            <div class="mouse-crosshair" id="mouse-crosshair" hidden></div>
-            <div class="mouselook-badge" id="mouselook-badge" hidden>
-              <span>🖱️ Mouse Look Active</span>
-              <small>Press <kbd>Esc</kbd> to free mouse</small>
+          <!-- Floating Top Mini-HUD for Touch Overlay / Landscape / Fullscreen Mode -->
+          <div class="overlay-hud-bar" id="overlay-hud-bar" aria-label="Overlay Quick Controls">
+            <button type="button" class="hud-pill hud-pill-gold" id="hud-library-btn" title="Browse 51 Games">🎮 Library</button>
+            <span class="hud-game-label" id="hud-game-label">Shadowkey</span>
+            <div class="hud-pill-group">
+              <button type="button" class="hud-pill" id="hud-keypad-btn" title="Toggle N-Gage 0–9 Keypad">🔢 0–9</button>
+              <button type="button" class="hud-pill" id="hud-pause-btn" title="Pause / Resume">⏸</button>
+              <button type="button" class="hud-pill" id="hud-sound-btn" title="Mute / Unmute">🔊</button>
+              <button type="button" class="hud-pill hud-pill-close" id="hud-exit-overlay-btn" title="Exit Overlay Mode">✕ Dock</button>
             </div>
-            <div class="pause-overlay" id="pause-overlay" hidden>
-              <div class="pause-badge">
-                <span>⏸️ GAME PAUSED</span>
-                <small>Click or press any key to resume</small>
+          </div>
+
+          <div class="bezel-unit">
+            <div class="canvas-wrapper">
+              <canvas id="canvas" class="scale-3x filter-sharp" width="176" height="208" tabindex="0" aria-label="N-Gage Display"></canvas>
+              <div class="crt-scanlines" id="crt-overlay" hidden></div>
+              <div class="mouse-crosshair" id="mouse-crosshair" hidden></div>
+              <div class="mouselook-badge" id="mouselook-badge" hidden>
+                <span>🖱️ Mouse Look Active</span>
+                <small>Press <kbd>Esc</kbd> to free mouse</small>
+              </div>
+              <div class="touchlook-hint" id="touchlook-hint" hidden>👆 Drag screen to aim</div>
+              <div class="pause-overlay" id="pause-overlay" hidden>
+                <div class="pause-badge">
+                  <span>⏸️ GAME PAUSED</span>
+                  <small>Tap or press any key to resume</small>
+                </div>
               </div>
             </div>
+
+            <!-- Authentic Nokia N-Gage Under-Screen Softkey Bezel (matches bottom-left & bottom-right on-screen prompts) -->
+            <div class="bezel-softkeys" id="bezel-softkeys" aria-label="Nokia N-Gage Softkeys">
+              <button data-scan="164" class="bezel-btn bezel-left" title="Left Softkey — Select / Options / Menu (Esc / F1)">
+                <span class="bezel-dot">━</span> L-Soft <small>Menu</small>
+              </button>
+              <button type="button" id="bezel-keypad-btn" class="bezel-btn bezel-center" title="Pop-up N-Gage 0–9 Keypad">
+                🔢 Keypad
+              </button>
+              <button data-scan="165" class="bezel-btn bezel-right" title="Right Softkey — Back / Cancel / Exit (F2 / Backspace)">
+                <small>Back</small> R-Soft <span class="bezel-dot">━</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Floating Translucent 12-Key N-Gage Keypad Popover (for Mobile / Overlay / Name Entry) -->
+          <div class="floating-numpad-popover" id="floating-numpad-popover" hidden>
+            <div class="floating-numpad-header">
+              <span>🔢 N-Gage Keypad</span>
+              <button type="button" id="floating-numpad-close" class="floating-numpad-close" aria-label="Close Keypad">✕</button>
+            </div>
+            <div class="floating-softkey-row">
+              <button data-scan="164" class="bezel-btn">━ L-Soft</button>
+              <button data-scan="167" class="bezel-btn dpad-ok">OK</button>
+              <button data-scan="165" class="bezel-btn">R-Soft ━</button>
+            </div>
+            <div class="numpad" id="floating-numpad-grid" aria-label="Floating N-Gage numeric keypad"></div>
           </div>
 
           <div class="overlay" id="overlay">
@@ -100,7 +142,11 @@
             🎮 Library <span class="pill-count">51</span>
           </button>
 
-          <div class="tool-group">
+          <button id="overlay-toggle" class="tool-btn overlay-toggle-btn" title="Toggle Full-Screen Translucent Touch Controls Overlay">
+            🕹️ Overlay
+          </button>
+
+          <div class="tool-group desktop-only-tool">
             <span class="tool-label">Scale</span>
             <button data-scale="2x" title="2x scale (352×416)">2x</button>
             <button data-scale="3x" class="active" title="3x scale (528×624)">3x</button>
@@ -114,14 +160,14 @@
             <button data-filter="smooth" title="Bilinear smoothing">Smooth</button>
           </div>
 
-          <div class="tool-group" id="lookspeed-group">
+          <div class="tool-group desktop-only-tool" id="lookspeed-group">
             <span class="tool-label">Look Speed</span>
             <button data-speed="1x" title="Standard look sensitivity">1x</button>
             <button data-speed="2x" class="active" title="Fast look speed (Recommended)">2x</button>
             <button data-speed="3x" title="Hyper-fast look sensitivity">3x</button>
           </div>
 
-          <button id="mouselook" disabled title="FPS 3D Mouse Look (click screen, Esc to free)">🖱️ Mouse Look</button>
+          <button id="mouselook" class="desktop-only-tool" disabled title="FPS 3D Mouse Look (click screen, Esc to free)">🖱️ Mouse Look</button>
           <button id="pause" disabled title="Pause or resume">Pause</button>
           <button id="sound" disabled aria-pressed="false" title="Mute or unmute">Mute</button>
           <button id="fullscreen" title="Fullscreen mode">Fullscreen</button>
@@ -139,14 +185,18 @@
         </div>
 
         <!-- Handheld Keypad Deck (Dynamic container per game) -->
-        <div class="controls-deck" aria-label="Virtual Controls">
-          <div id="deck-content" class="deck-content" style="width: 100%;">
+        <div class="controls-deck" id="controls-deck" aria-label="Virtual Controls">
+          <div id="deck-content" class="deck-content">
             <!-- Dynamically populated per game: Pinball Flippers, Racing Pedals, Combat Action Grid, etc. -->
           </div>
 
           <!-- Classic N-Gage Keypad Drawer -->
           <details class="numpad-drawer" id="numpad-drawer">
-            <summary class="drawer-summary">🔢 Vintage N-Gage Keypad</summary>
+            <summary class="drawer-summary">🔢 Vintage N-Gage Keypad (0–9, *, #, Softkeys)</summary>
+            <div class="drawer-softkeys">
+              <button data-scan="164" class="bezel-btn">━ Left Softkey (Menu)</button>
+              <button data-scan="165" class="bezel-btn">Right Softkey (Back) ━</button>
+            </div>
             <div class="numpad" id="numpad-grid" aria-label="N-Gage numeric keypad">
               <button data-scan="49"><span class="num-val">1</span><span class="num-tag">Jump</span></button>
               <button data-scan="50"><span class="num-val">2</span><span class="num-tag">Up</span></button>
@@ -187,14 +237,14 @@
         <div class="card guide-card" id="pinball-guide-card" style="border-left: 3px solid #e040fb;" hidden>
           <h2 style="color:#e040fb;">⚡ Mile High Pinball Guide</h2>
           <p style="font-size:12px;margin:0 0 8px 0;line-height:1.4;">
-            Climb the 80-stage vertical pinball spire! Control flippers with keyboard or virtual triggers:
+            Climb the 80-stage vertical pinball spire! Verified N-Gage hardware controls:
           </p>
           <ul>
-            <li><strong>Left / Right Flippers:</strong> <kbd>A</kbd> / <kbd>D</kbd> or <kbd>Left Shift</kbd> / <kbd>Right Shift</kbd> or on-screen triggers</li>
-            <li><strong>Plunger (Launch Ball):</strong> <kbd>Space</kbd> or <kbd>↓</kbd> (Key 5)</li>
-            <li><strong>Table Nudge / Tilt:</strong> <kbd>W</kbd> or <kbd>↑</kbd> (Key 2) to nudge ball out of outlanes</li>
-            <li><strong>Spire Ascension:</strong> Hit targets to unlock gates and ascend through all 80 unique floors</li>
-            <li><strong>Combo Bonuses:</strong> Multi-ball triggers when lighting up all 3 side bumpers</li>
+            <li><strong>Left Flipper:</strong> <kbd>A</kbd> / <kbd>←</kbd> / <kbd>Left Shift</kbd> (D-Pad Left) or left touch trigger</li>
+            <li><strong>Right Flipper:</strong> <kbd>D</kbd> / <kbd>→</kbd> / <kbd>Right Shift</kbd> (Key 5) or right touch trigger</li>
+            <li><strong>Launch / Confirm:</strong> <kbd>Space</kbd> or <kbd>↓</kbd> or <kbd>Return ↵</kbd></li>
+            <li><strong>Power-Ups:</strong> Hold <kbd>E</kbd> or <kbd>9</kbd> + direction, then release to activate</li>
+            <li><strong>Table Nudge:</strong> <kbd>W</kbd> or <kbd>↑</kbd> to save balls from outlanes</li>
           </ul>
         </div>
 
@@ -205,10 +255,10 @@
             Master high-speed cornering and boost management:
           </p>
           <ul>
-            <li><strong>Nitro Boost:</strong> Press <kbd>Space</kbd> or <kbd>0</kbd> to burn nitrous oxide for top speed</li>
-            <li><strong>Power Drift:</strong> Tap Brake (<kbd>S</kbd>) while steering to break traction into sharp turns</li>
-            <li><strong>Slipstream:</strong> Tail opponent cars on straights to gain a free aerodynamic draft boost</li>
-            <li><strong>Camera Switch:</strong> Press <kbd>1</kbd> or <kbd>C</kbd> to toggle bumper and chase views</li>
+            <li><strong>Gas & Brake:</strong> <kbd>W</kbd> (Key 5) to accelerate · <kbd>S</kbd> (Key 7) to brake/reverse</li>
+            <li><strong>Nitro Boost:</strong> Press <kbd>Space</kbd> (Key 2 in Asphalt / Key 0 in Stuntcar & Glimmerati)</li>
+            <li><strong>Power Drift:</strong> Tap Brake (<kbd>S</kbd>) while steering to drift through hairpins</li>
+            <li><strong>Camera Switch:</strong> Press <kbd>C</kbd> or <kbd>1</kbd> to toggle bumper and chase views</li>
           </ul>
         </div>
 
@@ -219,10 +269,10 @@
             Operate in total darkness as Sam Fisher:
           </p>
           <ul>
-            <li><strong>Stealth Crouch:</strong> Press <kbd>C</kbd> or <kbd>0</kbd> to crouch and silence footsteps</li>
-            <li><strong>Sticky Shocker & Pistol:</strong> Press <kbd>Space</kbd> or <kbd>5</kbd> to fire non-lethal or lethal rounds</li>
-            <li><strong>Lockpick & Terminals:</strong> Approach locked doors and press <kbd>E</kbd> or <kbd>3</kbd> to pick locks or hack computers</li>
-            <li><strong>Night & Thermal Vision:</strong> Press <kbd>1</kbd> and <kbd>2</kbd> to toggle multi-spectral vision modes</li>
+            <li><strong>Action / Fire / Grab:</strong> Press <kbd>Space</kbd> or <kbd>E</kbd> (Key 7 in Chaos Theory, Key 5 in Team Stealth)</li>
+            <li><strong>Jump & Split-Jump:</strong> Press <kbd>F</kbd> (Key 5 in Chaos Theory, Key 7 in Team Stealth)</li>
+            <li><strong>3D Camera Look:</strong> Use <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> (Keys 2/4/6/8) or drag screen on mobile</li>
+            <li><strong>Night & Thermal Vision:</strong> Press <kbd>V</kbd> or <kbd>1</kbd> to toggle goggles</li>
           </ul>
         </div>
 
@@ -233,9 +283,9 @@
             Execute combos, counters, and desperation moves:
           </p>
           <ul>
-            <li><strong>Strikes:</strong> <kbd>J</kbd> (Light Punch), <kbd>K</kbd> (Heavy Punch), <kbd>U</kbd> (Kick)</li>
-            <li><strong>Guard & Evade:</strong> Hold <kbd>Space</kbd> or <kbd>0</kbd> to block or perform evasive rolls</li>
-            <li><strong>Special Moves:</strong> Roll D-Pad Down ➔ Forward + Heavy Punch for projectile attacks</li>
+            <li><strong>KoF 4-Button Arcade Grid:</strong> <kbd>J</kbd> LP (4), <kbd>U</kbd> HP (5), <kbd>K</kbd> LK (7), <kbd>I</kbd> HK (8)</li>
+            <li><strong>Striker & Evade:</strong> <kbd>L</kbd> Call Striker (Key 2) · <kbd>Space</kbd> Evade/Guard</li>
+            <li><strong>Special Moves:</strong> Slide thumb smoothly across D-Pad (Down ➔ Forward + Punch)</li>
           </ul>
         </div>
 
@@ -246,10 +296,10 @@
             Chain massive trick lines and high scores:
           </p>
           <ul>
-            <li><strong>Ollie & Jump:</strong> Hold and release <kbd>Space</kbd> or <kbd>5</kbd> on ramp lip for maximum air</li>
-            <li><strong>Grind Rails:</strong> Press <kbd>K</kbd> or <kbd>1</kbd> over edges and coping to lock into grinds</li>
-            <li><strong>Flip & Grab Combos:</strong> Tap directions + <kbd>J</kbd> (Flip) or <kbd>L</kbd> (Grab) mid-air</li>
-            <li><strong>Revert & Manual:</strong> Tap Down ➔ Up to link vert airs into street combos</li>
+            <li><strong>Ollie & Boost:</strong> Hold and release <kbd>Space</kbd> (Key 5) on ramp lip for maximum air</li>
+            <li><strong>Grind Rails (THPS):</strong> Press <kbd>K</kbd> (Key 2) over rails and coping to grind</li>
+            <li><strong>Flip & Grab Tricks:</strong> <kbd>J</kbd> Flip (Key 4) · <kbd>L</kbd> Grab (Key 6) · <kbd>Q</kbd>/<kbd>E</kbd> Spin (1/3)</li>
+            <li><strong>SSX Grabs & Uber:</strong> Double-tap and hold Grab (<kbd>J</kbd>/<kbd>K</kbd>) mid-air for Uber tricks</li>
           </ul>
         </div>
 
