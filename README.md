@@ -95,10 +95,13 @@ The vintage on-screen N-Gage drawer and keyboard number keys <kbd>0</kbd>–<kbd
 
 ---
 
-## 💾 Local Save Management
+## 💾 Local Save Management & Offline Desktop Runner
 
 - **Isolated Save Data:** Each game manages its own isolated save storage in browser IndexedDB (e.g. `milehighpinball-saves.json`, `shadowkey-saves.json`).
 - **Export & Import:** Export JSON save backups to your local drive before clearing browser caches, and restore them anytime.
+- **1-Click Local Desktop Edition (macOS / PC):**
+  - **macOS:** Double-click `Start N-Gage Arcade.command` in Finder (or run `python3 local_server.py` on any OS).
+  - Serves all 51 games directly from local SSD (`127.0.0.1:8792`) with **zero network download delay**, **native `COOP`/`COEP` security headers** (no ServiceWorker reload required), and **automatic real-disk save persistence** inside `./saves/<game-id>.json`.
 
 ---
 

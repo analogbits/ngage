@@ -26,8 +26,8 @@
     }
   </script>
   <script src="coi-serviceworker.js"></script>
-  <link rel="stylesheet" href="player.css?v=26">
-  <script src="player.js?v=26" defer></script>
+  <link rel="stylesheet" href="player.css?v=27">
+  <script src="player.js?v=27" defer></script>
 </head>
 <body>
   <header>
@@ -103,7 +103,7 @@
             <button data-filter="smooth" title="Bilinear smoothing">Smooth</button>
           </div>
 
-          <div class="tool-group">
+          <div class="tool-group" id="lookspeed-group">
             <span class="tool-label">Look Speed</span>
             <button data-speed="1x" title="Standard look sensitivity">1x</button>
             <button data-speed="2x" class="active" title="Fast look speed (Recommended)">2x</button>
@@ -136,7 +136,7 @@
           <!-- Classic N-Gage Keypad Drawer -->
           <details class="numpad-drawer" id="numpad-drawer">
             <summary class="drawer-summary">🔢 Vintage N-Gage Keypad</summary>
-            <div class="numpad" aria-label="N-Gage numeric keypad">
+            <div class="numpad" id="numpad-grid" aria-label="N-Gage numeric keypad">
               <button data-scan="49"><span class="num-val">1</span><span class="num-tag">Jump</span></button>
               <button data-scan="50"><span class="num-val">2</span><span class="num-tag">Up</span></button>
               <button data-scan="51"><span class="num-val">3</span><span class="num-tag">Use</span></button>
@@ -164,7 +164,7 @@
         
         <!-- MacBook Keyboard Shortcuts Table (Dynamic per game) -->
         <div class="card">
-          <h2> Mac & PC Controls</h2>
+          <h2 id="controls-card-title"> Mac & PC Controls</h2>
           <table class="key-table">
             <tbody id="key-table-body">
               <!-- Populated dynamically by updateControlsTable() in player.js -->
@@ -265,7 +265,7 @@
           <ul>
             <li><strong>Click Canvas:</strong> Click directly inside the game window to lock cursor for mouse aiming</li>
             <li><strong>Aim / Turn:</strong> Move mouse to freely aim, look up/down, and turn 360°</li>
-            <li><strong>Attack / Interact:</strong> Left Click to attack/shoot; Right Click for magic/alt-fire</li>
+            <li id="mouselook-action-line"><strong>Mouse Buttons:</strong> Left Click to fire/attack; Right Click for secondary action</li>
             <li><strong>Unlock Mouse:</strong> Press <kbd>Esc</kbd> anytime to free your cursor</li>
           </ul>
         </div>
@@ -289,7 +289,7 @@
         <!-- Save Management -->
         <div class="card save-tools-block">
           <h2>💾 Save Data</h2>
-          <p>Progress is saved to your browser's IndexedDB when you save in-game. Each game keeps its own isolated save file. Export backups anytime.</p>
+          <p id="save-storage-desc">Progress is saved to your browser's IndexedDB when you save in-game. Each game keeps its own isolated save file. Export backups anytime.</p>
           <div class="save-btns">
             <button id="export" disabled>Export Backup</button>
             <label class="file-btn">
