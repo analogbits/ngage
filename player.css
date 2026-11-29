@@ -1096,6 +1096,13 @@ body.mobile-fullscreen .deck-wing button,
     height: calc(100dvh - 86px) !important;
     max-height: calc(100dvh - 86px) !important;
   }
+  body.overlay-hud .flipper-wing,
+  body.mobile-fullscreen .flipper-wing,
+  .player-card:fullscreen .flipper-wing,
+  .player-card:-webkit-full-screen .flipper-wing {
+    flex: 0 1 168px;
+    max-width: 168px;
+  }
 }
 
 /* Responsive adjustments */
@@ -1282,6 +1289,10 @@ body.mobile-fullscreen .deck-wing button,
   .deck-right {
     min-width: 146px;
     max-width: 248px;
+  }
+  .flipper-wing {
+    flex: 0 1 162px;
+    max-width: 162px;
   }
   .racing-pedals {
     gap: 6px;
