@@ -31,7 +31,11 @@ if (typeof window === 'undefined') {
             ? new Request(r, {
                 credentials: "omit",
             })
-            : r;
+            : (r.mode === "navigate" || r.destination === "document")
+                ? new Request(r, {
+                    cache: "no-cache",
+                })
+                : r;
         event.respondWith(
             fetch(request)
                 .then((response) => {

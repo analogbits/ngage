@@ -1125,7 +1125,7 @@ function loadScript() {
   }
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = 'eka2l1.js?v=31';
+    script.src = 'eka2l1.js?v=32';
     script.onload = () => {
       setTimeout(resolve, 20);
     };
@@ -1401,16 +1401,17 @@ const PER_GAME_PROFILES = {
     lookScans: { left: 14, right: 15, up: 50, down: 56 },
     aimUpBtn: [50, '🎯 Aim ▲', 'Look Up (I / Key 2)'],
     aimDownBtn: [56, '🎯 Aim ▼', 'Look Down (K / Key 8)'],
+    mouseLockStrafeAD: true,
     quick: [[164,'📜 Menu','System & Cheat Menu (Esc / Q)'],[127,'🎒 Inv','Character & Inventory (# / Tab)'],[57,'🗺️ Map','Map & Quest Log (M / 9)'],[48,'⚔️ Swap','Cycle Right / Gear (R / 0)'],[133,'🧪 Cycle ◀','Cycle Left / Quick Slot (T / *)']],
     numpad: {'1':'Jump','2':'Look ▲','3':'Use','4':'Strafe L','5':'Attack','6':'Strafe R','7':'Spell','8':'Look ▼','9':'Map','*':'Cycle ◀','0':'Cycle ▶','#':'Char/Inv'},
-    keys: {'w':16,'s':17,'a':52,'d':54,'j':14,'l':15,'i':50,'k':56,' ':53,'e':51,'f':55,'z':49,'c':127,'Tab':127,'m':57,'r':48,'t':133,'q':164},
+    keys: {'w':16,'s':17,'a':14,'d':15,'j':14,'l':15,',':52,'.':54,'[':52,']':54,'i':50,'k':56,' ':53,'e':51,'f':55,'z':49,'c':127,'Tab':127,'m':57,'r':48,'t':133,'q':164},
     rows: [
       ['Attack / Weapon', '<kbd>Left Click</kbd> or <kbd>Space</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
       ['Cast Active Spell', '<kbd>Right Click</kbd> or <kbd>F</kbd> <span style="font-size:10px;color:#caaeff;">(Key 7)</span>'],
       ['Interact / Open / Talk', '<kbd>E</kbd> <span style="font-size:10px;color:#68d391;">(Key 3 · Return ↵ Menu OK)</span>'],
-      ['Walk & Strafe', '<kbd>W</kbd><kbd>S</kbd> Walk · <kbd>A</kbd><kbd>D</kbd> Strafe (Keys 4 / 6)'],
-      ['Turn / Look Up & Down', '<kbd>D-Pad ◀▶</kbd> or <kbd>←</kbd><kbd>→</kbd> Turn · <kbd>I</kbd>/<kbd>K</kbd> Pitch (2/8)'],
-      ['Jump / Map / Inventory', '<kbd>Z</kbd> Jump (1) · <kbd>M</kbd> Map (9) · <kbd>Tab</kbd> Inv (#)'],
+      ['Walk & Turn (D-Pad)', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd> (Move & Turn)'],
+      ['Strafe Left / Right', '<kbd>4</kbd>/<kbd>6</kbd> or <kbd>,</kbd>/<kbd>.</kbd> <span style="font-size:10px;color:#8c97ad;">(A/D in Mouse Look)</span>'],
+      ['Look Up & Down / Jump', '<kbd>I</kbd>/<kbd>K</kbd> Pitch (2/8) · <kbd>Z</kbd> Jump (1) · <kbd>M</kbd> Map (9)'],
       ['Cycle Slots / Menu', '<kbd>T</kbd> Cycle ◀ (*) · <kbd>R</kbd> Cycle ▶ (0) · <kbd>Q</kbd>/<kbd>Esc</kbd> Menu']
     ]
   },
@@ -1422,16 +1423,17 @@ const PER_GAME_PROFILES = {
     lookScans: { left: 14, right: 15, up: 50, down: 56 },
     aimUpBtn: [50, '🎯 Aim ▲', 'Pitch Up (I / Key 2)'],
     aimDownBtn: [56, '🎯 Aim ▼', 'Pitch Down (K / Key 8)'],
+    mouseLockStrafeAD: true,
     quick: [[164,'📜 Menu','Mission Pause Menu (Esc)'],[57,'🔄 Reload','Reload Weapon (R / 9)'],[55,'🎯 Zoom','Aim Down Sights (Right Click / F / 7)'],[133,'🔫 Weapon','Next Weapon (Q / *)'],[48,'🪖 Stance','Crouch / Prone (C / 0)']],
     numpad: {'1':'Melee','2':'Pitch ▲','3':'Jump/Use','4':'Strafe L','5':'Shoot','6':'Strafe R','7':'ADS Zoom','8':'Pitch ▼','9':'Reload','*':'Next Gun','0':'Stance','#':'Map'},
-    keys: {'w':16,'s':17,'a':52,'d':54,'j':14,'l':15,'i':50,'k':56,' ':53,'e':51,'z':51,'r':57,'f':55,'g':49,'v':49,'q':133,'c':48,'Tab':127,'m':127},
+    keys: {'w':16,'s':17,'a':14,'d':15,'j':14,'l':15,',':52,'.':54,'[':52,']':54,'i':50,'k':56,' ':53,'e':51,'z':51,'r':57,'f':55,'g':49,'v':49,'q':133,'c':48,'Tab':127,'m':127},
     rows: [
       ['Fire Weapon', '<kbd>Left Click</kbd> or <kbd>Space</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
       ['Aim Down Sights (Zoom)', '<kbd>Right Click</kbd> or <kbd>F</kbd> <span style="font-size:10px;color:#68d391;">(Key 7)</span>'],
       ['Reload / Next Weapon', '<kbd>R</kbd> Reload (Key 9) · <kbd>Q</kbd> Next Weapon (Key *)'],
-      ['Melee Bash', '<kbd>G</kbd> or <kbd>V</kbd> <span style="font-size:10px;color:#fc8181;">(Key 1)</span>'],
-      ['Jump / Use / Stance', '<kbd>E</kbd>/<kbd>Z</kbd> Jump/Use (3) · <kbd>C</kbd> Crouch/Prone (0)'],
-      ['Move, Strafe & Turn', '<kbd>W</kbd><kbd>S</kbd> Move · <kbd>A</kbd><kbd>D</kbd> Strafe (4/6) · <kbd>D-Pad ◀▶</kbd>/<kbd>←</kbd><kbd>→</kbd> Turn'],
+      ['Melee Bash / Jump / Stance', '<kbd>G</kbd> Melee (1) · <kbd>E</kbd>/<kbd>Z</kbd> Jump/Use (3) · <kbd>C</kbd> Stance (0)'],
+      ['Move & Turn (D-Pad)', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd> (Move & Turn)'],
+      ['Strafe Left / Right', '<kbd>4</kbd>/<kbd>6</kbd> or <kbd>,</kbd>/<kbd>.</kbd> <span style="font-size:10px;color:#8c97ad;">(A/D in Mouse Look)</span>'],
       ['Tactical Map / Menu', '<kbd>Tab</kbd> or <kbd>M</kbd> Map (#) · <kbd>Esc</kbd> Pause']
     ]
   },
@@ -1443,17 +1445,19 @@ const PER_GAME_PROFILES = {
     lookScans: { left: 14, right: 15, up: 51, down: 50 },
     aimUpBtn: [51, '🎯 Aim ▲', 'Look Up (I / Key 3)'],
     aimDownBtn: [50, '🎯 Aim ▼', 'Look Down (K / Key 2)'],
-    quick: [[127,'⏸ Pause','Pause Menu (# / Esc)'],[133,'🔄 Reload','Reload Weapon (R / *)'],[49,'👁️ Ghost','Toggle Ghost Vision (V / 1)'],[56,'🔫 NextGun','Next Weapon (Q / 8)'],[48,'📋 Obj','Mission Objectives (Tab / 0)']],
-    numpad: {'1':'Ghost Vis','2':'Look ▼','3':'Look ▲','4':'Strafe L','5':'Fire','6':'Strafe R','7':'Jump','8':'Next Gun','9':'Prev Gun','*':'Reload','0':'Objectives','#':'Pause'},
-    keys: {'w':16,'s':17,'a':52,'d':54,'j':14,'l':15,'i':51,'k':50,' ':53,'e':55,'z':55,'r':133,'f':133,'v':49,'q':56,'c':57,'m':48,'Tab':48},
+    mouseLockStrafeAD: true,
+    quick: [[164,'⏸ Pause','Pause Menu (Esc / L-Soft)'],[133,'🔄 Reload','Reload Weapon (R / *)'],[49,'👁️ Ghost','Toggle Ghost Vision (V / 1)'],[56,'🔫 NextGun','Next Weapon (Q / 8)'],[48,'📋 Obj','Mission Objectives (Tab / 0)']],
+    numpad: {'1':'Ghost Vis','2':'Look ▼','3':'Look ▲','4':'Strafe L','5':'Fire','6':'Strafe R','7':'Jump','8':'Next Gun','9':'Prev Gun','*':'Reload','0':'Objectives','#':'Skip'},
+    keys: {'w':16,'s':17,'a':14,'d':15,'j':14,'l':15,',':52,'.':54,'[':52,']':54,'i':51,'k':50,' ':53,'e':55,'z':55,'r':133,'f':133,'v':49,'q':56,'c':57,'m':48,'Tab':48},
     rows: [
       ['Fire Weapon', '<kbd>Left Click</kbd> or <kbd>Space</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
       ['Reload Weapon', '<kbd>R</kbd> or <kbd>Right Click</kbd> <span style="font-size:10px;color:#68d391;">(Key *)</span>'],
       ['Jump / Ghost Vision', '<kbd>E</kbd>/<kbd>Z</kbd> Jump (Key 7) · <kbd>V</kbd> Ghost Vision (Key 1)'],
       ['Cycle Weapons', '<kbd>Q</kbd> Next Weapon (Key 8) · <kbd>C</kbd> Prev Weapon (Key 9)'],
       ['Look Up / Look Down', '<kbd>Mouse Look</kbd> or <kbd>I</kbd>/<kbd>K</kbd> <span style="font-size:10px;color:#8c97ad;">(Key 3 Up / Key 2 Down)</span>'],
-      ['Move, Strafe & Turn', '<kbd>W</kbd><kbd>S</kbd> Move · <kbd>A</kbd><kbd>D</kbd> Strafe (4/6) · <kbd>D-Pad ◀▶</kbd>/<kbd>←</kbd><kbd>→</kbd> Turn'],
-      ['Objectives & Pause', '<kbd>Tab</kbd> Objectives (Key 0) · <kbd>#</kbd>/<kbd>Esc</kbd> Pause']
+      ['Move & Turn (D-Pad)', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd> (Move & Turn)'],
+      ['Strafe Left / Right', '<kbd>4</kbd>/<kbd>6</kbd> or <kbd>,</kbd>/<kbd>.</kbd> <span style="font-size:10px;color:#8c97ad;">(A/D in Mouse Look)</span>'],
+      ['Objectives & Pause', '<kbd>Tab</kbd> Objectives (Key 0) · <kbd>Esc</kbd> Pause']
     ]
   },
   redfaction: {
@@ -1464,15 +1468,16 @@ const PER_GAME_PROFILES = {
     lookScans: { left: 14, right: 15, up: null, down: null },
     aimUpBtn: [49, '🔫 Prev Gun', 'Previous Weapon (Key 1)'],
     aimDownBtn: [51, '🔫 Next Gun', 'Next Weapon (Q / Key 3)'],
+    mouseLockStrafeAD: true,
     quick: [[164,'📜 Menu','Pause Menu (Esc)'],[55,'✋ Use/Door','Open Door / Switch (F / 7)'],[50,'🦘 Jump','Jump (E / Z / 2)'],[49,'🔫 PrevGun','Prev Weapon (1)'],[51,'🔫 NextGun','Next Weapon (Q / 3)']],
     numpad: {'1':'Prev Gun','2':'Jump','3':'Next Gun','4':'Strafe L','5':'Fire','6':'Strafe R','7':'Use/Door','8':'Back ▼','9':'Crouch','*':'Prev','0':'Menu','#':'Map'},
-    keys: {'w':16,'s':17,'a':52,'d':54,'j':14,'l':15,' ':53,'e':50,'z':50,'f':55,'q':51,'r':49,'c':57,'m':127,'Tab':127},
+    keys: {'w':16,'s':17,'a':14,'d':15,'j':14,'l':15,',':52,'.':54,'[':52,']':54,' ':53,'e':50,'z':50,'f':55,'q':51,'r':49,'c':57,'m':127,'Tab':127},
     rows: [
       ['Primary Fire', '<kbd>Left Click</kbd> or <kbd>Space</kbd> <span style="font-size:10px;color:var(--gold);">(Key 5)</span>'],
       ['Open Door / Activate Switch', '<kbd>Right Click</kbd> or <kbd>F</kbd> <span style="font-size:10px;color:#68d391;">(Key 7)</span>'],
-      ['Jump', '<kbd>E</kbd> or <kbd>Z</kbd> <span style="font-size:10px;color:#caaeff;">(Key 2)</span>'],
-      ['Switch Weapons', '<kbd>Q</kbd> Next Weapon (Key 3) · <kbd>R</kbd> Prev Weapon (Key 1)'],
-      ['Move, Strafe & Turn', '<kbd>W</kbd><kbd>S</kbd> Move · <kbd>A</kbd><kbd>D</kbd> Strafe (4/6) · <kbd>D-Pad ◀▶</kbd>/<kbd>←</kbd><kbd>→</kbd> Turn']
+      ['Jump / Switch Weapons', '<kbd>E</kbd>/<kbd>Z</kbd> Jump (2) · <kbd>Q</kbd> Next (3) · <kbd>R</kbd> Prev (1)'],
+      ['Move & Turn (D-Pad)', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd> (Move & Turn)'],
+      ['Strafe Left / Right', '<kbd>4</kbd>/<kbd>6</kbd> or <kbd>,</kbd>/<kbd>.</kbd> <span style="font-size:10px;color:#8c97ad;">(A/D in Mouse Look)</span>']
     ]
   },
   ghostrecon: {
@@ -2587,7 +2592,7 @@ async function boot() {
   mod = await factory({
     canvas: $('canvas'),
     noInitialRun: true,
-    locateFile: name => name + '?v=31',
+    locateFile: name => name + '?v=32',
     print: log,
     printErr: log,
     onAbort: why => fail(new Error(String(why)))
@@ -2630,13 +2635,13 @@ async function boot() {
 
   // 1. Download & Extract N-Gage System ROM
   progress(35, 'Loading N-Gage System ROM…');
-  const sysResp = await fetch('system.zip.gz?v=31');
+  const sysResp = await fetch('system.zip.gz?v=32');
   if (!sysResp.ok || !sysResp.body) throw new Error('The N-Gage system ROM download failed. Reload to retry.');
   extract(new Uint8Array(await new Response(sysResp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), true);
 
   // 2. Download & Extract Selected Game Package
   progress(55, `Loading ${currentGame.title}…`);
-  const gameResp = await fetch(currentGame.package + '?v=31');
+  const gameResp = await fetch(currentGame.package + '?v=32');
   if (!gameResp.ok || !gameResp.body) throw new Error(`Game data download failed for ${currentGame.title}. Reload to retry.`);
   extract(new Uint8Array(await new Response(gameResp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), false);
 
@@ -2813,17 +2818,25 @@ function getScanCodeForKeyEvent(e) {
   if (k === 'Escape' || k === 'F1') return 164;
   if (k === 'F2') return 165;
 
+  // Arrow keys ALWAYS map directly to authentic N-Gage D-Pad (never strafe)
+  if (k === 'ArrowUp') return 16;
+  if (k === 'ArrowDown') return 17;
+  if (k === 'ArrowLeft') return 14;
+  if (k === 'ArrowRight') return 15;
+
   const prof = getGameProfile(currentGame);
+  // In 3D FPS games, A/D turn Left/Right (D-Pad 14/15) by default and only strafe (52/54) while Mouse Look is actively locked
+  if (prof.mouseLockStrafeAD && isMouseLocked()) {
+    const low = k.length === 1 ? k.toLowerCase() : '';
+    if (e.code === 'KeyA' || low === 'a') return 52;
+    if (e.code === 'KeyD' || low === 'd') return 54;
+  }
+
   const map = prof.keys || {};
   if (e.code && map[e.code] !== undefined) return map[e.code];
   if (map[k] !== undefined) return map[k];
   if (k.length === 1 && map[k.toLowerCase()] !== undefined) return map[k.toLowerCase()];
 
-  // Universal arrow-key & softkey fallbacks
-  if (k === 'ArrowUp') return 16;
-  if (k === 'ArrowDown') return 17;
-  if (k === 'ArrowLeft') return 14;
-  if (k === 'ArrowRight') return 15;
   if (k === 'Enter') return 167;
   if (k === 'Backspace') return 165;
   return null;
@@ -2837,21 +2850,24 @@ window.addEventListener('keydown', e => {
   const scan = getScanCodeForKeyEvent(e);
   if (scan !== null) {
     e.preventDefault();
+    e.stopPropagation();
     unlockAudio();
     keyDown(scan, 'key:' + e.code);
     document.querySelectorAll(`[data-scan="${scan}"]`).forEach(b => b.classList.add('pressed'));
   }
-});
+}, { capture: true });
 
 window.addEventListener('keyup', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-  const scan = getScanCodeForKeyEvent(e);
-  if (scan !== null) {
+  const source = 'key:' + e.code;
+  const activeScan = pressed.has(source) ? pressed.get(source) : getScanCodeForKeyEvent(e);
+  if (activeScan !== null && activeScan !== undefined) {
     e.preventDefault();
-    keyUp('key:' + e.code);
-    document.querySelectorAll(`[data-scan="${scan}"]`).forEach(b => b.classList.remove('pressed'));
+    e.stopPropagation();
+    keyUp(source);
+    document.querySelectorAll(`[data-scan="${activeScan}"]`).forEach(b => b.classList.remove('pressed'));
   }
-});
+}, { capture: true });
 
 // ----------------------------------------------------
 // FPS 3D Mouse Look & Pointer Lock System
